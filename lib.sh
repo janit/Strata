@@ -88,19 +88,26 @@ kvx_patch_sums() {
         awk '{printf "%s %.12s  ", $2, $1}'
 }
 
+# Upstream 0.2.16 moved the tree: the engine (include/, src/) is under engine/, the server under terminal/serve/, and
+# the source-build Dockerfile is tools/docker/Dockerfile.src.  These print the directory for a tree of either layout.
+kvx_engine_dir() { if [ -f "$1/engine/src/program/generate.cpp" ]; then echo "$1/engine"; else echo "$1"; fi; }
+kvx_serve_dir() { if [ -f "$1/terminal/serve/server.py" ]; then echo "$1/terminal/serve"; else echo "$1/serve"; fi; }
+kvx_dockerfile() { if [ -f "$1/tools/docker/Dockerfile.src" ]; then echo "$1/tools/docker/Dockerfile.src"; else echo "$1/Dockerfile"; fi; }
+
 # kvx_tests <src> <bin-dir>: the CPU session-file tests and serve/test_kv_export.py, on a patched tree
 kvx_tests() {
     local src=$1 bin=$2
     mkdir -p "$bin"
     (
         cd "$src" || exit
+        eng=$(kvx_engine_dir .) srv=$(kvx_serve_dir .)
         for t in conversation_file_test session_save_reclaim_test; do
             echo "-- $t"
-            g++ -std=c++20 -O2 -pthread -Iinclude "src/core/$t.cpp" src/core/conversation_file.cpp -o "$bin/$t"
+            g++ -std=c++20 -O2 -pthread -I"$eng/include" "$eng/src/core/$t.cpp" "$eng/src/core/conversation_file.cpp" -o "$bin/$t"
             "$bin/$t" | tail -n 1
         done
-        echo "-- serve/test_kv_export.py"
-        cd serve && python3 -m pytest -q -p no:cacheprovider test_kv_export.py 2>&1 | tail -n 3
+        echo "-- $srv/test_kv_export.py"
+        cd "$srv" && python3 -m pytest -q -p no:cacheprovider test_kv_export.py 2>&1 | tail -n 3
         exit "${PIPESTATUS[0]}"
     )
 }

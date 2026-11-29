@@ -262,11 +262,11 @@ index 0000000000000000000000000000000000000000..e2505f5364b0bbc9b601a19f8d7bcbdc
 +  ThreadSanitizer cannot run.
 +- `serve/test_kv_export.py` also covers the base field: a delta answer, an unknown base, malformed
 +  ids, and an answer out of step, which ends the engine.
-diff --git a/include/strata/core/conversation_cache.hpp b/include/strata/core/conversation_cache.hpp
-index 843690e343ac9e57db426f91cd97c353f63b3e57..4da2c3fba5a203f3d4172e8b406cb734f12137f8 100644
---- a/include/strata/core/conversation_cache.hpp
-+++ b/include/strata/core/conversation_cache.hpp
-@@ -389,6 +389,8 @@ public:
+diff --git a/engine/include/strata/core/conversation_cache.hpp b/engine/include/strata/core/conversation_cache.hpp
+index 23ce99dcf504d9262517576cf92fdd8b879ec354..b499caee9e749af341b6f852f3600b8154db0245 100644
+--- a/engine/include/strata/core/conversation_cache.hpp
++++ b/engine/include/strata/core/conversation_cache.hpp
+@@ -435,6 +435,8 @@ public:
              if (serials_[i] == serial) return i;
          return SIZE_MAX;
      }
@@ -275,10 +275,10 @@ index 843690e343ac9e57db426f91cd97c353f63b3e57..4da2c3fba5a203f3d4172e8b406cb734
      const SavedConversation* find(uint64_t serial) const {
          const size_t i = index_of(serial);
          return i == SIZE_MAX ? nullptr : &entries_[i];
-diff --git a/include/strata/core/conversation_file.hpp b/include/strata/core/conversation_file.hpp
-index 069ca24238f76ccd1fb50e82f36f1c4025a17b03..ad4805c5bd596e4761605673b9f86e8d3cc15f0c 100644
---- a/include/strata/core/conversation_file.hpp
-+++ b/include/strata/core/conversation_file.hpp
+diff --git a/engine/include/strata/core/conversation_file.hpp b/engine/include/strata/core/conversation_file.hpp
+index fd516faf223a7a134d7592e50acc22404b1791e2..c9f1de429b01f9cf79b7654199d9d26491a93bfd 100644
+--- a/engine/include/strata/core/conversation_file.hpp
++++ b/engine/include/strata/core/conversation_file.hpp
 @@ -8,6 +8,7 @@
  #pragma once
  
@@ -287,7 +287,7 @@ index 069ca24238f76ccd1fb50e82f36f1c4025a17b03..ad4805c5bd596e4761605673b9f86e8d
  
  #include <array>
  #include <cstddef>
-@@ -124,6 +125,8 @@ struct SessionStatus {
+@@ -134,6 +135,8 @@ struct SessionStatus {
      bool published = false;
      // write (POSIX): this filesystem cannot flush a folder (fsync EINVAL); the save succeeded without that flush
      bool dir_flush_unsupported = false;
@@ -296,7 +296,7 @@ index 069ca24238f76ccd1fb50e82f36f1c4025a17b03..ad4805c5bd596e4761605673b9f86e8d
  };
  
  // Progress of a file transfer: (bytes done, bytes in the file).  A write reports once when its temporary file is
-@@ -151,6 +154,16 @@ struct SessionWriteOptions {
+@@ -161,6 +164,16 @@ struct SessionWriteOptions {
      SessionPhase phase;
      // tests: return an errno value to make a step fail ("write", "file_flush", "rename", "dir_flush"), 0 to go on
      std::function<int(const char* step)> fault;
@@ -313,7 +313,7 @@ index 069ca24238f76ccd1fb50e82f36f1c4025a17b03..ad4805c5bd596e4761605673b9f86e8d
  };
  
  // Writes a temporary file beside `path` (a unique hidden name, created exclusively: never an existing file or link;
-@@ -179,6 +192,12 @@ bool session_file_write(const std::string& path, const SavedConversation& meta,
+@@ -189,6 +202,12 @@ bool session_file_write(const std::string& path, const SavedConversation& meta,
                          const SessionFileIdentity& id, size_t& bytes, std::string& error,
                          const SessionWriteOptions& options = {}, SessionStatus* status = nullptr);
  
@@ -326,11 +326,11 @@ index 069ca24238f76ccd1fb50e82f36f1c4025a17b03..ad4805c5bd596e4761605673b9f86e8d
  // The checkpoints worth a disk write: the deepest one (the next turn's resume point when the live tail was
  // rewritten).  Earlier checkpoints only serve edits further back and cost ~118 MB each at this geometry.
  std::vector<ConversationCheckpoint> session_checkpoints_to_save(const std::vector<ConversationCheckpoint>& chain);
-diff --git a/include/strata/core/session_delta.hpp b/include/strata/core/session_delta.hpp
+diff --git a/engine/include/strata/core/session_delta.hpp b/engine/include/strata/core/session_delta.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..8d5a8ad4e63a1bc0b23f55c6d7c30eadb05893c8
 --- /dev/null
-+++ b/include/strata/core/session_delta.hpp
++++ b/engine/include/strata/core/session_delta.hpp
 @@ -0,0 +1,42 @@
 +// kv-export: incremental session saves and the conversation naming they share with the server - the public half of
 +// the delta file format (STRSDLT v1) that conversation_file.cpp writes.  Pure host code: no CUDA.
@@ -374,11 +374,11 @@ index 0000000000000000000000000000000000000000..8d5a8ad4e63a1bc0b23f55c6d7c30ead
 +};
 +
 +} // namespace strata::core
-diff --git a/include/strata/program/kv_export.hpp b/include/strata/program/kv_export.hpp
+diff --git a/engine/include/strata/program/kv_export.hpp b/engine/include/strata/program/kv_export.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6f7b062edca16d65b6c7023573a1a2ae364672c9
 --- /dev/null
-+++ b/include/strata/program/kv_export.hpp
++++ b/engine/include/strata/program/kv_export.hpp
 @@ -0,0 +1,378 @@
 +// include/strata/program/kv_export.hpp - kv-export: the engine's side of moving a conversation between hosts
 +// (header-only: generate.cpp is its one user, and its templates take generate.cpp's own types).
@@ -758,11 +758,1005 @@ index 0000000000000000000000000000000000000000..6f7b062edca16d65b6c7023573a1a2ae
 +}
 +
 +} // namespace strata::program::kv_export
-diff --git a/serve/kv_export.py b/serve/kv_export.py
+diff --git a/engine/src/core/conversation_file.cpp b/engine/src/core/conversation_file.cpp
+index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734de40fcea 100644
+--- a/engine/src/core/conversation_file.cpp
++++ b/engine/src/core/conversation_file.cpp
+@@ -1,9 +1,11 @@
+ #include "strata/core/conversation_file.hpp"
++#include "session_delta_file.hpp"   // kv-export: the delta file writer's own pieces
+ 
+ #include <algorithm>
+ #include <bit>
+ #include <cerrno>
+ #include <chrono>
++#include <thread>
+ #include <climits>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -47,6 +49,7 @@ constexpr char kMagic[8] = {'S', 'T', 'R', 'S', 'E', 'S', 'S', '\x01'};
+ constexpr char kEnd[8] = {'S', 'T', 'R', 'S', 'E', 'N', 'D', '\x01'};
+ constexpr uint32_t kVersion = 1;
+ constexpr size_t kHeader = 64, kTrailer = 16;
++using namespace session_delta_detail;   // kv-export: the delta file (STRSDLT v1) constants and helpers, session_delta_file.hpp
+ 
+ // Progress for a transfer: one report after every block that was handed to (or read from) the OS, whatever its size
+ // - the last, partial block included - so a small file reports too, and each report follows real movement.
+@@ -527,7 +530,10 @@ bool free_space(const std::string& path, uint64_t& out) {
+ 
+ class FileSink {
+ public:
+-    explicit FileSink(RawFile& f) : buf_(aligned_block()), f_(f) {}
++    explicit FileSink(RawFile& f, bool write_behind = false) : buf_(aligned_block()), f_(f) {
++        if (write_behind) spare_ = aligned_block();   // none: blocks are written in place, as before
++    }
++    ~FileSink() { if (pending_.joinable()) pending_.join(); }   // a failed write never reached finish()
+     bool ok() const { return buf_ != nullptr; }
+     std::string error() const {
+         if (!buf_) return "out of memory for the write buffer";
+@@ -551,6 +557,7 @@ public:
+     }
+     // last block padded to the alignment for direct I/O, then the file cut back to its exact size and flushed
+     bool finish(bool durable) {
++        if (!settle()) { f_.close(); return false; }
+         if (!f_.is_open()) return false;
+         if (fault_) { f_.close(); return false; }
+         const size_t padded = f_.direct() ? (used_ + kAlign - 1) / kAlign * kAlign : used_;
+@@ -572,12 +579,42 @@ private:
+     void fail_with(int e) { fault_ = true; fault_kind_ = errno_kind(e); fault_msg_ = std::strerror(e); }
+     bool drain() {
+         if (write_fault) { fail_with(write_fault); return false; }
++        if (spare_) {
++            // write-behind: the full block goes to the writer thread; the previous one must have landed first (one
++            // write in flight, in file order)
++            if (!settle()) return false;
++            std::swap(buf_, spare_);
++            pending_n_ = used_;
++            pending_total_ = total_;
++            try {
++                pending_ = std::thread([this] { pending_ok_ = f_.write_all(spare_.get(), pending_n_); });
++            } catch (const std::system_error&) {       // no thread to be had: this block is written here instead
++                used_ = 0;
++                if (!f_.write_all(spare_.get(), pending_n_)) return false;
++                if (progress) (*progress)(pending_total_, expected);
++                return true;
++            }
++            used_ = 0;
++            return true;
++        }
+         if (!f_.write_all(buf_.get(), used_)) return false;
+         used_ = 0;
+         if (progress) (*progress)(total_, expected);
+         return true;
+     }
+-    Aligned buf_;
++    // the block in flight has landed (or there is none); its progress is reported here, on the caller's thread
++    bool settle() {
++        if (!pending_.joinable()) return true;
++        pending_.join();
++        if (!pending_ok_) return false;
++        if (progress) (*progress)(pending_total_, expected);
++        return true;
++    }
++    Aligned buf_, spare_;
++    std::thread pending_;
++    bool pending_ok_ = true;
++    size_t pending_n_ = 0;
++    uint64_t pending_total_ = 0;
+     RawFile& f_;
+     bool fault_ = false;
+     SessionError fault_kind_ = SessionError::io;
+@@ -588,7 +625,12 @@ private:
+ 
+ class FileSource {
+ public:
+-    explicit FileSource(RawFile& f) : buf_(aligned_block()), f_(f) {}
++    // kv-export: read_ahead - a reader thread fills the next 16 MiB block while the caller parses (copies and hashes)
++    // the current one; off when the second block cannot be allocated
++    explicit FileSource(RawFile& f, bool read_ahead = true) : buf_(aligned_block()), f_(f) {
++        if (read_ahead) spare_ = aligned_block();
++    }
++    ~FileSource() { if (ahead_.joinable()) ahead_.join(); }   // a refused parse stops before the end
+     bool ok() const { return buf_ != nullptr; }
+     std::string error() const { return buf_ ? f_.error() : std::string("out of memory for the read buffer"); }
+     SessionError kind() const { return buf_ ? f_.kind() : SessionError::memory; }
+@@ -605,22 +647,50 @@ public:
+     std::optional<Ticker> progress;
+     uint64_t expected = 0;
+ private:
++    // one block into dst: its bytes (0 at the end of the file), -1 on an error
++    long long read_block(uint8_t* dst) {
++        size_t have = 0;
++        while (have < kBlock) {
++            const long long r = f_.read_some(dst + have, kBlock - have);
++            if (r < 0) return -1;
++            if (r == 0) break;
++            have += (size_t) r;
++            if (f_.direct() && have % kAlign) break;   // short aligned read: end of file
++        }
++        return (long long) have;
++    }
++    void read_ahead() {
++        try {
++            ahead_ = std::thread([this] { ahead_n_ = read_block(spare_.get()); });
++        } catch (const std::system_error&) {           // no thread to be had: fill() reads the next block itself
++        }
++    }
+     bool fill() {
+         at_ = have_ = 0;
+-        while (have_ < kBlock) {
+-            const long long r = f_.read_some(buf_.get() + have_, kBlock - have_);
+-            if (r < 0) return false;
+-            if (r == 0) break;
+-            have_ += (size_t) r;
+-            if (f_.direct() && have_ % kAlign) break;   // short aligned read: end of file
++        long long n;
++        if (!spare_) {
++            n = read_block(buf_.get());
++        } else {
++            if (!ahead_.joinable()) {                  // the first block: read here, the next one ahead
++                n = read_block(buf_.get());
++            } else {
++                ahead_.join();
++                std::swap(buf_, spare_);
++                n = ahead_n_;
++            }
++            if (n == (long long) kBlock) read_ahead(); // a whole block: there may be more
+         }
++        if (n < 0) return false;
++        have_ = (size_t) n;
+         const uint64_t before = total_;
+         total_ += have_;
+         if (progress && total_ > before) (*progress)(total_, expected);
+         return have_ > 0;
+     }
+-    Aligned buf_;
++    Aligned buf_, spare_;
+     RawFile& f_;
++    std::thread ahead_;
++    long long ahead_n_ = 0;
+     size_t at_ = 0, have_ = 0;
+     uint64_t total_ = 0;
+ };
+@@ -639,8 +709,14 @@ struct Out {
+         count(c);
+         if (!f || !ok || !c) return;
+         if (hash) hash->update(p, c);
++        const auto t = std::chrono::steady_clock::now();
+         ok = f->write(p, c);
++        disk_ms += since(t);
+     }
++    static double since(std::chrono::steady_clock::time_point t) {
++        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
++    }
++    double source_ms = 0, disk_ms = 0;   // kv-export: where a streamed write's time goes
+     void u64(uint64_t v) { raw(&v, 8); }
+     void i64(int64_t v) { raw(&v, 8); }
+     template<class T> void vec(const std::vector<T>& v) { u64(v.size()); raw(v.data(), v.size() * sizeof(T)); }
+@@ -648,26 +724,53 @@ struct Out {
+         u64(b.size());
+         b.visit(0, b.size(), [&](const uint8_t* p, size_t c, size_t) { raw(p, c); return ok; });
+     }
+-    // a K/V part pulled from its owner straight into the file block (sizing pass: counted, never read)
++    // kv-export: chunk hashes out, and the delta being written (layer: the K/V layer being written)
++    SessionKvChunks* chunks = nullptr;
++    const SessionDelta* delta = nullptr;
++    size_t layer = 0;
++    // a K/V part pulled from its owner straight into the file block (sizing pass: counted, never read).  A delta
++    // writes (size, keep, the bytes from keep on, the chunk hashes); chunk hashes are computed as the bytes pass.
+     void source(const SessionKvSource& s, size_t part) {
+         const size_t size = s.sizes[part];
++        const size_t keep = delta ? (size_t) delta->keep[layer][part] : 0;
++        const size_t n_chunks = (size_t) ((size + kSessionChunk - 1) / kSessionChunk);
+         u64(size);
+-        if (!f) { count(size); return; }
+-        for (size_t at = 0; at < size && ok;) {
++        if (delta) u64(keep);
++        KvChunkHasher hashes;   // session_delta_file.hpp
++        const bool hashing = f && (chunks || delta);
++        if (hashing) hashes.start(n_chunks, delta, layer, part, keep);
++        if (!f) count(size - keep);
++        for (size_t at = keep; f && at < size && ok;) {
+             size_t room = 0;
+             uint8_t* d = f->span(room);
+             const size_t c = std::min(room, size - at);
+-            if (!s.read || !s.read(part, at, d, c)) {
++            const auto t = std::chrono::steady_clock::now();
++            const bool got = s.read && s.read(part, at, d, c);
++            source_ms += since(t);
++            if (!got) {
+                 ok = false;
+                 read_failed = true;
+                 if (s.error) read_error = s.error();
+                 return;
+             }
+             if (hash) hash->update(d, c);
++            if (hashing) hashes.update(d, c);
+             count(c);
++            const auto t2 = std::chrono::steady_clock::now();
+             ok = ok && f->commit(c);
++            disk_ms += since(t2);
+             at += c;
+         }
++        if (hashing && ok) hashes.finish();
++        if (delta) {
++            u64(n_chunks);
++            if (!f) count(n_chunks * 8);
++            else if (ok) {
++                if (hashes.list.size() != n_chunks) { ok = false; read_failed = true; read_error = "chunk hash count"; return; }
++                raw(hashes.list.data(), hashes.list.size() * 8);
++            }
++        }
++        if (hashing && ok && chunks) (*chunks)[layer][part] = std::move(hashes.list);
+     }
+     bool read_failed = false;
+     std::string read_error;
+@@ -686,15 +789,28 @@ void put_checkpoint(Out& o, const ConversationCheckpoint& c) {
+     o.u64(c.used);
+ }
+ 
+-void put_payload(Out& o, const SavedConversation& s, const std::vector<SessionKvSource>* sources = nullptr) {
++void put_payload(Out& o, const SavedConversation& s, const std::vector<SessionKvSource>* sources = nullptr,
++                 bool deepest_only = false, const std::vector<const ConversationCheckpoint*>* checks = nullptr) {
+     for (int64_t g : s.geometry) o.i64(g);
+     o.i64(s.layer_lo); o.i64(s.layer_hi); o.u64(s.cvec ? 1 : 0);
+     put_checkpoint(o, s.live);
+-    o.u64(s.checkpoints.size());
+-    for (const auto& c : s.checkpoints) put_checkpoint(o, c);
++    if (checks) {
++        o.u64(checks->size());
++        for (const ConversationCheckpoint* c : *checks) put_checkpoint(o, *c);
++    } else if (deepest_only) {   // kv-export: a parked image keeps its chain; the file keeps what a save keeps
++        const ConversationCheckpoint* d = session_deepest_checkpoint(s.checkpoints);
++        o.u64(d ? 1 : 0);
++        if (d) put_checkpoint(o, *d);
++    } else {
++        o.u64(s.checkpoints.size());
++        for (const auto& c : s.checkpoints) put_checkpoint(o, c);
++    }
+     if (sources) {
+         o.u64(sources->size());
+-        for (const auto& k : *sources) {
++        if (o.chunks) o.chunks->assign(sources->size(), {});
++        for (size_t j = 0; j < sources->size(); ++j) {
++            const auto& k = (*sources)[j];
++            o.layer = j;
+             put_kv_header(o, k.format, k.cells, k.heads, k.head_dim, k.page_size, k.pooled_rows, k.idx_dim);
+             for (size_t part = 0; part < 5; ++part) o.source(k, part);
+         }
+@@ -1083,19 +1199,44 @@ uint64_t session_read_peak_bytes(uint64_t file_bytes) {
+ namespace {
+ bool write_impl(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
+                 const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
+-                SessionStatus& st) {
++                SessionStatus& st, bool deepest_only) {
+     st = {};
+     st.error = SessionError::invalid;   // refusals before any disk access
+     if (has_stage_parts(image)) { error = "session file: layer-split state cannot be saved"; return false; }
+     if (sources && !image.kv.empty()) { error = "session file: K/V given both in the image and as sources"; return false; }
++    const std::vector<const ConversationCheckpoint*>* checks = opt.checkpoints ? &*opt.checkpoints : nullptr;
++    if (checks && (deepest_only || !image.checkpoints.empty())) {
++        error = "session file: checkpoints given both in the image and in the options";
++        return false;
++    }
++    if (checks) for (const auto* c : *checks) if (!c) { error = "session file: a null checkpoint"; return false; }
++    // kv-export: chunk hashes or a delta need the K/V as sources; an image's own K/V becomes sources here
++    std::vector<SessionKvSource> own;
++    if (!sources && (opt.kv_chunks || opt.delta)) {
++        own = image_sources(image);
++        sources = &own;
++    }
++    if (opt.delta && !delta_valid(*opt.delta, *sources, error)) return false;
+     Out sizing;
+-    put_payload(sizing, image, sources);
++    sizing.delta = opt.delta;
++    put_payload(sizing, image, sources, deepest_only, checks);
+     if (sizing.overflow || sizing.n > UINT64_MAX - kHeader - kTrailer ||
+         sizing.n + kHeader + kTrailer > (uint64_t) std::numeric_limits<size_t>::max()) {
+         error = "session file: the state is too large for this build";
+         return false;
+     }
+-    const uint64_t payload = sizing.n, total = kHeader + payload + kTrailer;
++    uint64_t full_size = 0;   // a delta: the session file it rebuilds
++    if (opt.delta) {
++        Out whole;
++        put_payload(whole, image, sources, deepest_only, checks);
++        if (whole.overflow || whole.n > UINT64_MAX - kHeader - kTrailer) {
++            error = "session file: the state is too large for this build";
++            return false;
++        }
++        full_size = kHeader + whole.n + kTrailer;
++    }
++    const size_t header = opt.delta ? kDeltaHeader : kHeader;
++    const uint64_t payload = sizing.n, total = header + payload + kTrailer;
+     st.error = SessionError::io;
+     if (opt.min_free_bytes) {
+         uint64_t avail = 0;
+@@ -1116,7 +1257,7 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+         error = "session file: cannot create a temporary file beside " + path + ": " + error;
+         return false;
+     }
+-    FileSink f(raw);
++    FileSink f(raw, opt.write_behind);
+     if (!f.ok()) { st.error = SessionError::memory; error = "session file: " + f.error(); return false; }
+     if (opt.progress) f.progress.emplace(opt.progress);
+     f.phase = opt.phase;
+@@ -1125,20 +1266,26 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+     const std::function<int(const char*)>* fault = opt.fault ? &opt.fault : nullptr;
+     f.write_fault = injected(fault, "write");
+     f.flush_fault = injected(fault, "file_flush");
+-    uint8_t h[kHeader];
+-    header_bytes(h, id, payload);
+-    bool ok = f.write(h, kHeader);
++    uint8_t h[kDeltaHeader];
++    if (opt.delta) delta_header_bytes(h, id, payload, *opt.delta, full_size);
++    else header_bytes(h, id, payload);
++    bool ok = f.write(h, header);
+     SessionHasher hash(0);
+     Out out;
+     out.f = &f;
+     out.hash = &hash;
+-    if (ok) put_payload(out, image, sources);
++    out.chunks = opt.kv_chunks;
++    out.delta = opt.delta;
++    if (ok) put_payload(out, image, sources, deepest_only, checks);
+     ok = ok && out.ok && out.n == payload;
+     if (ok) {
+         const uint64_t ph = hash.digest();
+-        ok = f.write(&ph, 8) && f.write(kEnd, 8);
++        ok = f.write(&ph, 8) && f.write(opt.delta ? kDeltaEnd : kEnd, 8);
+     }
++    const auto tf = std::chrono::steady_clock::now();
+     ok = f.finish(opt.durable) && ok;
++    st.source_ms = out.source_ms;
++    st.disk_ms = out.disk_ms + Out::since(tf);
+     std::string why;
+     if (!ok) {
+         why = out.read_failed ? "K/V source read" + (out.read_error.empty() ? std::string() : ": " + out.read_error)
+@@ -1159,11 +1306,11 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+ 
+ bool write_guarded(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
+                    const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
+-                   SessionStatus* status) {
++                   SessionStatus* status, bool deepest_only = false) {
+     SessionStatus st;
+     bool ok = false;
+     try {
+-        ok = write_impl(path, image, sources, id, bytes, error, opt, st);
++        ok = write_impl(path, image, sources, id, bytes, error, opt, st, deepest_only);
+     } catch (const std::bad_alloc&) {
+         error = "session file: out of memory while writing " + path;
+         st.error = SessionError::memory;
+@@ -1227,6 +1374,12 @@ bool session_file_write(const std::string& path, const SavedConversation& image,
+     return write_guarded(path, image, nullptr, id, bytes, error, options, status);
+ }
+ 
++bool session_file_write_parked(const std::string& path, const SavedConversation& image, const SessionFileIdentity& id,
++                               size_t& bytes, std::string& error, const SessionWriteOptions& options,
++                               SessionStatus* status) {
++    return write_guarded(path, image, nullptr, id, bytes, error, options, status, true);
++}
++
+ namespace {
+ bool read_impl(const std::string& path, const SessionFileIdentity& id, SavedConversation& image,
+                size_t& bytes, std::string& error, const SessionReadLimits& limits, SessionStatus& st) {
+diff --git a/engine/src/core/conversation_file_test.cpp b/engine/src/core/conversation_file_test.cpp
+index f6ec4776a8c2d08020f881dcf7bf4c974be13773..2030ae9d7315eaa490c0391996d1232ec1d03897 100644
+--- a/engine/src/core/conversation_file_test.cpp
++++ b/engine/src/core/conversation_file_test.cpp
+@@ -3,6 +3,7 @@
+ #include "strata/core/conversation_file.hpp"
+ #include "strata/core/session_save_reclaim.hpp"
+ 
++#include <algorithm>
+ #include <array>
+ #include <cerrno>
+ #include <chrono>
+@@ -97,6 +98,106 @@ SavedConversation sample() {
+ constexpr size_t kGoldenSize = 17878535;
+ constexpr uint64_t kGoldenHash = 0x70f812b350360d09ull;
+ 
++
++// kv-export: the reference rebuild of a session file from its base and a delta (STRSDLT v1) - the receiver's job,
++// written out here as the format's executable description.
++uint64_t rd64(const std::vector<char>& f, size_t at) { uint64_t v; std::memcpy(&v, f.data() + at, 8); return v; }
++struct PartAt { size_t off = 0, size = 0; };
++// a STRSESS file: where each K/V part's bytes are
++bool strsess_parts(const std::vector<char>& f, std::vector<std::array<PartAt, 5>>& parts) {
++    size_t at = 64 + 18 * 8 + 3 * 8;
++    auto need = [&](size_t n) { return at <= f.size() && n <= f.size() - at; };
++    auto checkpoint = [&] {
++        if (!need(8)) return false;
++        at += 8 + rd64(f, at) * 4;                    // ids
++        if (!need(8)) return false;
++        at += 8 + rd64(f, at) * 16;                   // images
++        for (int i = 0; i < 5; ++i) { if (!need(8)) return false; at += 8 + rd64(f, at); }   // gdn ple tails dead block_pos
++        at += 8;                                      // used
++        return need(0);
++    };
++    if (!checkpoint() || !need(8)) return false;
++    const uint64_t checks = rd64(f, at); at += 8;
++    for (uint64_t i = 0; i < checks; ++i) if (!checkpoint()) return false;
++    if (!need(8)) return false;
++    const uint64_t layers = rd64(f, at); at += 8;
++    parts.assign(layers, {});
++    for (uint64_t j = 0; j < layers; ++j) {
++        at += 7 * 8;
++        for (auto& p : parts[j]) {
++            if (!need(8)) return false;
++            p.size = rd64(f, at); at += 8;
++            if (!need(p.size)) return false;
++            p.off = at; at += p.size;
++        }
++    }
++    return at + 16 == f.size();
++}
++bool rebuild(const std::vector<char>& base, const std::vector<char>& d, std::vector<char>& out, std::string& why) {
++    auto fail = [&](const char* w) { why = w; return false; };
++    if (d.size() < 96 || std::memcmp(d.data(), "STRSDLT\x01", 8) != 0) return fail("delta magic");
++    uint32_t version, hsize;
++    std::memcpy(&version, d.data() + 8, 4); std::memcpy(&hsize, d.data() + 12, 4);
++    if (version != 1 || hsize != 80 || rd64(d, 72) != session_hash64(d.data(), 72, 0)) return fail("delta header");
++    const uint64_t payload = rd64(d, 32), full = rd64(d, 56);
++    if (80 + payload + 16 != d.size() || std::memcmp(d.data() + d.size() - 8, "STRSDEND", 8) != 0) return fail("delta size");
++    if (rd64(d, d.size() - 16) != session_hash64(d.data() + 80, payload, 0)) return fail("delta payload hash");
++    if (rd64(d, 16) != rd64(base, 16) || rd64(d, 24) != rd64(base, 24)) return fail("identity");
++    std::vector<std::array<PartAt, 5>> bp;
++    if (!strsess_parts(base, bp)) return fail("base layout");
++    std::vector<char> body;                           // the rebuilt payload
++    size_t at = 80;
++    auto copy = [&](size_t n) { body.insert(body.end(), d.begin() + (ptrdiff_t) at, d.begin() + (ptrdiff_t) (at + n)); at += n; };
++    auto checkpoint = [&] {
++        copy(8 + rd64(d, at) * 4);
++        copy(8 + rd64(d, at) * 16);
++        for (int i = 0; i < 5; ++i) copy(8 + rd64(d, at));
++        copy(8);
++    };
++    copy(18 * 8 + 3 * 8);
++    checkpoint();
++    const uint64_t checks = rd64(d, at); copy(8);
++    for (uint64_t i = 0; i < checks; ++i) checkpoint();
++    const uint64_t layers = rd64(d, at); copy(8);
++    if (layers != bp.size()) return fail("layer count");
++    for (uint64_t j = 0; j < layers; ++j) {
++        copy(7 * 8);
++        for (size_t p = 0; p < 5; ++p) {
++            const uint64_t size = rd64(d, at), keep = rd64(d, at + 8);
++            at += 16;
++            if (keep > size || keep % kSessionChunk || keep > bp[j][p].size) return fail("keep");
++            const size_t start = body.size();
++            body.insert(body.end(), (const char*) &size, (const char*) &size + 8);
++            body.insert(body.end(), base.begin() + (ptrdiff_t) bp[j][p].off, base.begin() + (ptrdiff_t) (bp[j][p].off + keep));
++            body.insert(body.end(), d.begin() + (ptrdiff_t) at, d.begin() + (ptrdiff_t) (at + size - keep));
++            at += size - keep;
++            const uint64_t n = rd64(d, at); at += 8;
++            if (n != (size + kSessionChunk - 1) / kSessionChunk) return fail("chunk count");
++            for (uint64_t i = 0; i < n; ++i) {        // every chunk of the rebuilt part against the engine's hash
++                const size_t c0 = start + 8 + i * kSessionChunk, c = (size_t) std::min<uint64_t>(kSessionChunk, size - i * kSessionChunk);
++                if (session_hash64(body.data() + c0, c, 0) != rd64(d, at + i * 8)) return fail("chunk hash");
++            }
++            at += n * 8;
++        }
++    }
++    if (at != 80 + payload) return fail("delta payload walk");
++    out.assign(64, 0);
++    std::memcpy(out.data(), "STRSESS\x01", 8);
++    const uint32_t v1 = 1, h64 = 64;
++    std::memcpy(out.data() + 8, &v1, 4); std::memcpy(out.data() + 12, &h64, 4);
++    std::memcpy(out.data() + 16, d.data() + 16, 16);  // model, config
++    const uint64_t pl = body.size();
++    std::memcpy(out.data() + 32, &pl, 8);
++    const uint64_t hh = session_hash64(out.data(), 56, 0);
++    std::memcpy(out.data() + 56, &hh, 8);
++    out.insert(out.end(), body.begin(), body.end());
++    const uint64_t ph = session_hash64(body.data(), body.size(), 0);
++    out.insert(out.end(), (const char*) &ph, (const char*) &ph + 8);
++    out.insert(out.end(), "STRSEND\x01", "STRSEND\x01" + 8);
++    if (out.size() != full) return fail("full size");
++    return true;
++}
++
+ bool same_checkpoint(const ConversationCheckpoint& a, const ConversationCheckpoint& b) {
+     return a.ids == b.ids && a.imgs == b.imgs && a.gdn == b.gdn && a.ple == b.ple && a.tails == b.tails &&
+            a.dead == b.dead && a.block_pos == b.block_pos && a.used == b.used && b.stage_parts.empty();
+@@ -151,6 +252,11 @@ bool rejects(const fs::path& p, const SessionFileIdentity& id, const char* expec
+ } // namespace
+ 
+ int main() {
++    {   // kv-export: the conversation name SAVEC checks; the same vector is pinned in serve/test_kv_export.py
++        const int32_t ids[] = {0, 1, -1, 151643};
++        check(session_ids_fnv1a64(ids, 4) == 0x2401b33d3e943579ULL, "SAVEC ids hash matches the server's");
++        check(session_ids_fnv1a64(ids, 0) == 14695981039346656037ULL, "SAVEC ids hash of nothing is the basis");
++    }
+     const fs::path dir = fs::temp_directory_path() / ("strata-session-test-" + std::to_string(
+         std::chrono::steady_clock::now().time_since_epoch().count()));
+     fs::create_directories(dir);
+@@ -190,6 +296,164 @@ int main() {
+         check(read == written, "read reports the file size");
+         check(same(original, back), "round trip is identical");
+     }
++    // kv-export: a parked image keeps its chain; its file keeps only the deepest checkpoint, byte for byte the file
++    // of the same image holding that checkpoint alone
++    {
++        const fs::path parked = dir / "parked.bin", alone = dir / "alone.bin";
++        size_t pw = 0, aw = 0;
++        check(session_file_write_parked(parked.string(), original, id, pw, error), "parked write succeeds");
++        SavedConversation one = sample();
++        one.checkpoints.erase(one.checkpoints.begin());   // sample(): checkpoints at 10 and 500 tokens
++        check(session_file_write(alone.string(), one, id, aw, error), "write of the deepest alone");
++        check(pw == aw && slurp(parked) == slurp(alone), "parked write keeps only the deepest checkpoint");
++        SavedConversation back;
++        size_t read = 0;
++        check(session_file_read(parked.string(), id, back, read, error) && same(one, back), "parked file reads back");
++        check(original.checkpoints.size() == 2, "parked write leaves the image untouched");
++    }
++    // kv-export: the writer thread (write_behind, on by default) writes the same bytes as writing each block in place
++    {
++        const fs::path behind = dir / "behind.bin", inplace = dir / "inplace.bin";
++        size_t bw = 0, iw = 0;
++        SessionWriteOptions sync_opt;
++        sync_opt.write_behind = false;
++        std::vector<uint64_t> reports;
++        SessionWriteOptions behind_opt;
++        behind_opt.progress = [&](uint64_t done, uint64_t) { reports.push_back(done); };
++        check(session_file_write(behind.string(), original, id, bw, error, behind_opt), "write-behind write");
++        check(session_file_write(inplace.string(), original, id, iw, error, sync_opt), "in-place write");
++        check(bw == iw && slurp(behind) == slurp(inplace), "write-behind writes the same bytes");
++        check(reports.size() >= 3 && reports.front() == 0 && reports.back() == bw &&
++                  std::is_sorted(reports.begin(), reports.end()), "write-behind progress rises to the file size");
++    }
++    // kv-export: checkpoints by reference write the same file as the image holding copies of them
++    {
++        const fs::path byref = dir / "byref.bin", copied = dir / "copied.bin";
++        size_t rw = 0, cw = 0;
++        SavedConversation bare = sample();
++        const std::vector<ConversationCheckpoint> chain = std::move(bare.checkpoints);
++        bare.checkpoints.clear();
++        SessionWriteOptions opt;
++        opt.checkpoints = std::vector<const ConversationCheckpoint*>{&chain[1]};
++        check(session_file_write(byref.string(), bare, id, rw, error, opt), "write with checkpoints by reference");
++        SavedConversation one = sample();
++        one.checkpoints.erase(one.checkpoints.begin());
++        check(session_file_write(copied.string(), one, id, cw, error), "write with the checkpoint copied");
++        check(rw == cw && slurp(byref) == slurp(copied), "checkpoints by reference write the same bytes");
++        check(!session_file_write((dir / "both.bin").string(), original, id, rw, error, opt) &&
++                  error.find("both") != std::string::npos, "checkpoints in the image and the options are refused");
++        error.clear();
++    }
++    // kv-export: delta saves (STRSDLT v1).  base = sample(); next = the same conversation a turn later: layer 0's k
++    // grew and changed after 5 MiB, layer 1's v changed after 1 KiB, the live state and checkpoints are new.
++    {
++        const fs::path basef = dir / "dbase.bin", deltaf = dir / "ddelta.bin", fullf = dir / "dfull.bin";
++        SessionKvChunks base_chunks, full_chunks, delta_chunks;
++        size_t w = 0;
++        SessionWriteOptions bo;
++        bo.kv_chunks = &base_chunks;
++        check(session_file_write(basef.string(), original, id, w, error, bo), "delta: base written with chunk hashes");
++        check(base_chunks.size() == 3 && base_chunks[0][0].size() == ((17u << 20) + 5 + kSessionChunk - 1) / kSessionChunk &&
++                  base_chunks[0][0][0] == [&] {
++                      SessionHasher h(0);
++                      original.kv[0].k.visit(0, kSessionChunk, [&](const uint8_t* p, size_t c, size_t) { h.update(p, c); return true; });
++                      return h.digest();
++                  }(),
++              "delta: chunk hashes of the base");
++        SavedConversation next = sample();
++        next.live = checkpoint(1100, 9);
++        next.checkpoints = {checkpoint(1000, 8)};
++        {
++            ConversationBuffer k = pattern((18u << 20) + 77, 0);
++            original.kv[0].k.visit(0, 5u << 20, [&](const uint8_t* p, size_t c, size_t at) {
++                k.visit(at, c, [&](uint8_t* q, size_t c2, size_t at2) { std::memcpy(q, p + (at2 - at), c2); return true; });
++                return true;
++            });
++            k.visit(5u << 20, 1, [](uint8_t* q, size_t, size_t) { *q ^= 0x5a; return true; });
++            next.kv[0].k = std::move(k);
++            next.kv[1].v.visit(1024, 1, [](uint8_t* q, size_t, size_t) { *q ^= 1; return true; });
++        }
++        SessionDelta d;
++        d.base = 0x1111111111111111ull;
++        d.id = 0x2222222222222222ull;
++        d.base_chunks = &base_chunks;
++        d.keep.assign(3, {});
++        d.keep[0][0] = 5u << 20;                       // 20 whole chunks, all before the first change
++        d.keep[0][1] = 4096 / kSessionChunk * kSessionChunk;   // 0: the part is smaller than a chunk
++        d.keep[2][0] = 0;
++        SessionWriteOptions dopt;
++        dopt.delta = &d;
++        dopt.kv_chunks = &delta_chunks;
++        size_t dw = 0, fw = 0;
++        check(session_file_write(deltaf.string(), next, id, dw, error, dopt), "delta: delta written");
++        SessionWriteOptions fo;
++        fo.kv_chunks = &full_chunks;
++        check(session_file_write(fullf.string(), next, id, fw, error, fo), "delta: the full file of the same state");
++        check(dw < fw && delta_chunks == full_chunks, "delta: smaller, and the same chunk hashes as the full file");
++        std::vector<char> rebuilt;
++        std::string why;
++        const std::vector<char> base_bytes = slurp(basef), delta_bytes = slurp(deltaf), full_bytes = slurp(fullf);
++        check(rebuild(base_bytes, delta_bytes, rebuilt, why) && rebuilt == full_bytes,
++              ("delta: base + delta rebuilds the full file byte for byte " + why).c_str());
++        {
++            SavedConversation back;
++            size_t r = 0;
++            const fs::path rf = dir / "drebuilt.bin";
++            std::ofstream(rf, std::ios::binary).write(rebuilt.data(), (std::streamsize) rebuilt.size());
++            check(session_file_read(rf.string(), id, back, r, error) && same(next, back), "delta: the rebuilt file reads");
++        }
++        {   // what the chunk hashes protect: the receiver's copy.  A base damaged at rest inside the kept bytes, or a
++            // delta damaged on the way, fails the rebuild
++            std::vector<char> damaged = base_bytes;
++            std::vector<std::array<PartAt, 5>> bp;
++            check(strsess_parts(damaged, bp), "delta: base layout");
++            damaged[bp[0][0].off + 12345] ^= 1;
++            check(!rebuild(damaged, delta_bytes, rebuilt, why) && why == "chunk hash", "delta: a damaged base is caught");
++            std::vector<char> bent = delta_bytes;
++            bent[bent.size() - 40] ^= 1;
++            check(!rebuild(base_bytes, bent, rebuilt, why) && why == "delta payload hash", "delta: a damaged delta is caught");
++        }
++        {   // what they cannot protect: the engine's own keep.  Kept bytes take the base's hashes, so a keep past the
++            // first change rebuilds a consistent file with the base's (stale) bytes there: keep must be right
++            SessionDelta bad = d;
++            bad.keep[0][0] = 6u << 20;                 // past the change at 5 MiB
++            const fs::path bf = dir / "dbad.bin";
++            check(session_file_write(bf.string(), next, id, w, error, SessionWriteOptions{.delta = &bad}),
++                  "delta: a keep past the change is written (the engine cannot see it)");
++            check(rebuild(base_bytes, slurp(bf), rebuilt, why) && rebuilt != full_bytes,
++                  "delta: ... and rebuilds a consistent file that is not the new state");
++        }
++        {
++            SessionDelta odd = d;
++            odd.keep[0][0] = kSessionChunk + 1;
++            check(!session_file_write((dir / "dodd.bin").string(), next, id, w, error, SessionWriteOptions{.delta = &odd}) &&
++                      error.find("whole chunks") != std::string::npos, "delta: a keep that is not whole chunks is refused");
++            odd.keep[0][0] = (base_chunks[0][0].size() + 1) * kSessionChunk;
++            check(!session_file_write((dir / "dodd.bin").string(), next, id, w, error, SessionWriteOptions{.delta = &odd}),
++                  "delta: a keep past the base's chunks is refused");
++            error.clear();
++        }
++        {   // a parked image (no sources) as a delta, with only its deepest checkpoint
++            SavedConversation parked = next;
++            parked.checkpoints.insert(parked.checkpoints.begin(), checkpoint(10, 2));
++            const fs::path pf = dir / "dparked.bin";
++            check(session_file_write_parked(pf.string(), parked, id, w, error, SessionWriteOptions{.delta = &d}),
++                  "delta: a parked image written as a delta");
++            check(rebuild(base_bytes, slurp(pf), rebuilt, why) && rebuilt == full_bytes,
++                  "delta: the parked delta rebuilds the same full file");
++        }
++        if (const char* out = std::getenv("STRATA_KV_VECTORS_DIR")) {   // the small vector set for other implementations
++            const fs::path o = out;
++            fs::create_directories(o);
++            fs::copy_file(basef, o / "small-base.strsess", fs::copy_options::overwrite_existing);
++            fs::copy_file(deltaf, o / "small-delta.strsdlt", fs::copy_options::overwrite_existing);
++            fs::copy_file(fullf, o / "small-full.strsess", fs::copy_options::overwrite_existing);
++            std::ofstream m(o / "small-expected.txt");
++            m << std::hex << "base_save_id " << d.base << "\nnew_save_id " << d.id << "\nfull_size " << std::dec
++              << full_bytes.size() << "\nfull_payload_hash " << std::hex << rd64(full_bytes, full_bytes.size() - 16)
++              << "\ndelta_size " << std::dec << delta_bytes.size() << "\n";
++        }
++    }
+     // writing twice produces the same bytes (deterministic format)
+     {
+         const fs::path again = dir / "again.bin";
+diff --git a/engine/src/core/session_delta_file.hpp b/engine/src/core/session_delta_file.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..68ac88d194735a58531b352e7d4a00f82b9f4393
+--- /dev/null
++++ b/engine/src/core/session_delta_file.hpp
+@@ -0,0 +1,113 @@
++// src/core/session_delta_file.hpp - kv-export: the delta file writer's own pieces (STRSDLT v1), private to
++// conversation_file.cpp.  Pure host code: no CUDA.
++//
++// conversation_file.cpp writes a delta file through the same walk as a session file (write_impl, put_payload,
++// Out::source), so the places where the two differ stay woven into those functions, each marked "kv-export".  What
++// stands on its own lives here, so an upstream merge of conversation_file.cpp meets a few lines instead of these
++// definitions: the delta file's magic, end mark and 80-byte header, a host image's K/V as sources (so an image can be
++// hashed in chunks or written as a delta), the check of a delta's keep values, and the chunk hasher a K/V part's
++// bytes pass through.  The types the options carry (SessionDelta, SessionKvChunks, kSessionChunk) are public, in
++// include/strata/core/session_delta.hpp.  KV-EXPORT.md documents the format; it is a contract, byte for byte.
++#pragma once
++
++#include "strata/core/conversation_file.hpp"
++
++#include <algorithm>
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++#include <string>
++#include <vector>
++
++namespace strata::core::session_delta_detail {
++
++// kv-export: delta files (STRSDLT v1): an 80-byte header, the same trailer size
++inline constexpr char kDeltaMagic[8] = {'S', 'T', 'R', 'S', 'D', 'L', 'T', '\x01'};
++inline constexpr char kDeltaEnd[8] = {'S', 'T', 'R', 'S', 'D', 'E', 'N', 'D'};
++inline constexpr size_t kDeltaHeader = 80;
++
++// kv-export: the 80-byte STRSDLT v1 header
++inline void delta_header_bytes(uint8_t* h, const SessionFileIdentity& id, uint64_t payload, const SessionDelta& d,
++                               uint64_t full_size) {
++    std::memset(h, 0, kDeltaHeader);
++    std::memcpy(h, kDeltaMagic, 8);
++    const uint32_t version = 1, size = kDeltaHeader;
++    std::memcpy(h + 8, &version, 4);
++    std::memcpy(h + 12, &size, 4);
++    std::memcpy(h + 16, &id.model, 8);
++    std::memcpy(h + 24, &id.config, 8);
++    std::memcpy(h + 32, &payload, 8);
++    std::memcpy(h + 40, &d.base, 8);
++    std::memcpy(h + 48, &d.id, 8);
++    std::memcpy(h + 56, &full_size, 8);
++    const uint64_t hh = session_hash64(h, 72, 0);
++    std::memcpy(h + 72, &hh, 8);
++}
++
++// kv-export: an image's own K/V as sources, so a host image can be hashed in chunks or written as a delta
++inline std::vector<SessionKvSource> image_sources(const SavedConversation& image) {
++    std::vector<SessionKvSource> out;
++    for (const auto& k : image.kv) {
++        SessionKvSource s;
++        s.format = k.format; s.cells = k.cells; s.heads = k.heads; s.head_dim = k.head_dim;
++        s.page_size = k.page_size; s.pooled_rows = k.pooled_rows; s.idx_dim = k.idx_dim;
++        const std::array<const ConversationBuffer*, 5> parts = {&k.k, &k.v, &k.k_scale, &k.v_scale, &k.pooled};
++        for (size_t i = 0; i < 5; ++i) s.sizes[i] = parts[i]->size();
++        s.read = [parts](size_t part, size_t offset, void* dst, size_t n) {
++            if (part >= 5 || offset > parts[part]->size() || n > parts[part]->size() - offset) return false;
++            uint8_t* d = static_cast<uint8_t*>(dst);
++            return parts[part]->visit(offset, n, [&](const uint8_t* p, size_t c, size_t at) {
++                std::memcpy(d + (at - offset), p, c);
++                return true;
++            });
++        };
++        s.error = [] { return std::string("K/V read out of range"); };
++        out.push_back(std::move(s));
++    }
++    return out;
++}
++
++// kv-export: a delta's keep values against its sources: whole chunks, within the part and the base's chunks
++inline bool delta_valid(const SessionDelta& d, const std::vector<SessionKvSource>& kv, std::string& error) {
++    if (!d.id || !d.base_chunks || d.keep.size() != kv.size() || d.base_chunks->size() != kv.size()) {
++        error = "session file: the delta does not describe these K/V layers";
++        return false;
++    }
++    for (size_t j = 0; j < kv.size(); ++j)
++        for (size_t p = 0; p < 5; ++p) {
++            const uint64_t keep = d.keep[j][p];
++            if (keep % kSessionChunk || keep > kv[j].sizes[p] || keep / kSessionChunk > (*d.base_chunks)[j][p].size()) {
++                error = "session file: delta keep " + std::to_string(keep) + " of layer " + std::to_string(j) +
++                        " part " + std::to_string(p) + " is not whole chunks of both the part and the base";
++                return false;
++            }
++        }
++    return true;
++}
++
++// kv-export: the chunk hashes of one K/V part as its bytes pass (Out::source): the session_hash64 (seed 0) of each
++// kSessionChunk bytes, the last chunk possibly shorter.  A delta's kept bytes are the base's, so their hashes are the
++// base's first keep / kSessionChunk, taken over without reading those bytes.
++struct KvChunkHasher {
++    std::vector<uint64_t> list;
++    SessionHasher piece{0};
++    size_t in_piece = 0;
++    void start(size_t n_chunks, const SessionDelta* delta, size_t layer, size_t part, size_t keep) {
++        list.reserve(n_chunks);
++        if (keep) list.assign(delta->base_chunks->at(layer)[part].begin(),
++                              delta->base_chunks->at(layer)[part].begin() + (ptrdiff_t) (keep / kSessionChunk));
++    }
++    void update(const uint8_t* p, size_t c) {
++        while (c) {
++            const size_t t = std::min<size_t>(c, kSessionChunk - in_piece);
++            piece.update(p, t);
++            in_piece += t; p += t; c -= t;
++            if (in_piece == kSessionChunk) { list.push_back(piece.digest()); piece = SessionHasher(0); in_piece = 0; }
++        }
++    }
++    // the last, shorter chunk (after a part that ended without error)
++    void finish() { if (in_piece) list.push_back(piece.digest()); }
++};
++
++} // namespace strata::core::session_delta_detail
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c88a5215fa 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -128,6 +128,7 @@
+ #include "strata/program/batch_read.hpp"
+ #include "strata/program/logits_selection.hpp"
+ #include "strata/program/conv_cache.hpp"
++#include "strata/program/kv_export.hpp"   // kv-export: HELD, SAVEC, SAVEX, IMPORT
+ #include "strata/program/split_rules.hpp"
+ #include "strata/program/stage_reserve.hpp"
+ #include "strata/program/split_walk.hpp"
+@@ -13957,6 +13958,8 @@ int main(int argc, char** argv) {
+                          segpool != nullptr ? segpool->capacity() >> 20 : (size_t) 0, ckpt_pool.on() ? "on" : "off", ckpt_pool_ready_env(),
+                          ckpt_pool.cap(), park_ckpt_bytes >> 20, cache_mib_now, stages.size());
+         segpool_kick();
++        // kv-export: what every SAVEX wrote, so a later save of the same conversation can write a delta against it
++        strata::program::kv_export::SaveLineages lineages;
+         // Disk sessions: what a session file is bound to.  The model fingerprint samples every model input this
+         // engine loaded, by role (conversation_file.hpp), once; the config fingerprint covers the RESOLVED settings
+         // that change what the saved bytes mean - the rope (K is cached post-RoPE), the loaded control vector, the
+@@ -18575,14 +18578,28 @@ int main(int argc, char** argv) {
+             // (fingerprint file, state capture, file flush, rename + folder flush, validation, device transfer):
+             // that step is allowed <seconds> (session_phase_limit_s) by the watchdog and by the server, no more.
+             // (A verifier commit that fails before the command still answers ERR and exits, as for a request.)
+-            if (line.rfind("SAVE ", 0) == 0 || line.rfind("RESTORE ", 0) == 0) {
++            // kv-export: HELD, SAVEC, SAVEX and IMPORT move a conversation between hosts (kv_export.hpp, KV-EXPORT.md).
++            if (line.rfind("HELD ", 0) == 0) {
++                strata::program::kv_export::held(line, live_ok, live, bs, conversations);
++                continue;
++            }
++            const bool savex = line.rfind("SAVEX ", 0) == 0;
++            const bool savec = line.rfind("SAVEC ", 0) == 0 || savex;
++            if (line.rfind("SAVE ", 0) == 0 || savec || line.rfind("RESTORE ", 0) == 0 || line.rfind("IMPORT ", 0) == 0) {
+                 const bool save = line[0] == 'S';
+-                const std::string path = line.substr(save ? 5 : 8);
++                const bool import = line[0] == 'I';
++                strata::program::kv_export::SaveCommand kvc;   // SAVEC / SAVEX
++                std::string path;
++                if (savec) {
++                    if (!strata::program::kv_export::parse_save(line, savex, kvc, path)) continue;
++                } else {
++                    path = line.substr(save ? 5 : import ? 7 : 8);
++                }
+                 const auto t0 = Clock::now();
+                 auto ms = [&] { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); };
+                 auto refuse = [&](const std::string& why, strata::core::SessionError kind = strata::core::SessionError::invalid,
+                                   bool published = false) {
+-                    std::fprintf(stderr, "strata serve: session %s %s: %s\n", save ? "save" : "restore", path.c_str(),
++                    std::fprintf(stderr, "strata serve: session %s %s: %s\n", save ? "save" : import ? "import" : "restore", path.c_str(),
+                                  why.c_str());
+                     std::string one = why;   // one protocol line
+                     for (char& c : one) if (c == '\n' || c == '\r') c = ' ';
+@@ -18613,7 +18630,11 @@ int main(int argc, char** argv) {
+                 if (path.empty()) { refuse("missing path"); continue; }
+                 if (!stages.empty() || multi_gpu) { refuse("session files do not support --layer-split"); continue; }
+                 if (o.peer_device >= 1) { refuse("session files do not support --peer-device"); continue; }
+-                if (o.batch > 0) { refuse("session files do not support --batch (parallel requests)"); continue; }
++                if (o.batch > 0 && !import && !savec) { refuse("session files do not support --batch (parallel requests)"); continue; }
++                if (import && !conversations.enabled()) {
++                    refuse("IMPORT parks the conversation: it needs --conversation-cache-mib > 0");
++                    continue;
++                }
+                 if (o.prompt_cache <= 0) { refuse("session files need --prompt-cache > 0"); continue; }
+                 const auto* session_draft = use_mtp ? &mtp.kv_state() : nullptr;
+                 if (!ver.wait_commit(err)) {
+@@ -18634,9 +18655,25 @@ int main(int argc, char** argv) {
+                     continue;
+                 }
+                 if (save) {
+-                    if (!live_ok || live.empty()) { refuse("no complete session to save"); continue; }
++                    // kv-export: what is saved: the live session, or (SAVEC) an idle batch slot's
++                    strata::program::kv_export::SaveSource src{&live, &live_imgs, &checks, cvec_cached, live_ok, &ss,
++                                                               session_draft};
++                    if (savec && kvc.slot >= 0 &&
++                        !strata::program::kv_export::slot_source(kvc, bs, !stages.empty(), bslot_ss, batch_mtp, slot_mtp,
++                                                                 src, refuse))
++                        continue;
++                    if (savec && !(src.ok && strata::program::kv_export::names(kvc, *src.ids))) {
++                        // kv-export: the live session moved on: save the longest parked conversation it names
++                        strata::program::kv_export::save_parked(path, kvc, savex, conversations, lineages, id, err,
++                                                                (uint64_t) o.session_min_free_mib << 20, moving, blocking,
++                                                                refuse, ms);
++                        continue;
++                    }
++                    if (!src.ok || src.ids->empty()) { refuse("no complete session to save"); continue; }
+                     size_t bytes = 0, kept = 0;
+-                    double capture_ms = 0;
++                    double capture_ms = 0, checks_ms = 0;   // kv-export: where a save's pause goes
++                    strata::core::SessionStatus save_st;
++                    strata::program::kv_export::SaveX save_x;   // SAVEX
+                     try {
+                         // RAM PREFLIGHT for the save (not a reservation), BEFORE anything is copied: the deepest
+                         // checkpoint is chosen by reference, and the copies it will take (the list below and the one
+@@ -18649,19 +18686,19 @@ int main(int argc, char** argv) {
+                             strata::core::ConversationStateSizes z;
+                             std::string why;
+                             uint64_t state = UINT64_MAX;   // unknown sizes: the preflight refuses rather than guesses
+-                            if (strata::core::conversation_session_sizes(g, ss, z, why)) {
+-                                const uint64_t q = (uint64_t) std::max<int64_t>(ss.qsa_alloc, 0);
++                            if (strata::core::conversation_session_sizes(g, *src.ss, z, why)) {
++                                const uint64_t q = (uint64_t) std::max<int64_t>(src.ss->qsa_alloc, 0);
+                                 const uint64_t per = (uint64_t) z.tail + z.dead + z.block_pos;
+                                 if (q == 0 || per <= (UINT64_MAX - z.gdn - z.ple) / q) state = z.gdn + z.ple + q * per;
+                             }
+                             sl.state_bytes = state;
+-                            sl.tokens = live.size();
+-                            sl.images = live_imgs.size();
+-                            sl.kv_layers = (uint64_t) std::max<int64_t>(ss.qsa_alloc, 0) + (session_draft ? 1 : 0);
++                            sl.tokens = src.ids->size();
++                            sl.images = src.imgs->size();
++                            sl.kv_layers = (uint64_t) std::max<int64_t>(src.ss->qsa_alloc, 0) + (src.draft ? 1 : 0);
+                         }
+                         const uint64_t floor = (uint64_t) o.conversation_cache_min_free_mib << 20;
+                         pools_budget.shrink((size_t) -1);   // (the park pools' idle memory goes back before the RAM checks of a session save)
+-                        if (o.session_save_reclaim) {
++                        if (o.session_save_reclaim && src.ss == &ss) {
+                             const auto freed = strata::core::session_save_reclaim(
+                                 checks, conversations, sl, floor, strata::core::available_host_bytes);
+                             if (freed.bytes || freed.checkpoints || freed.parked) {
+@@ -18684,19 +18721,28 @@ int main(int argc, char** argv) {
+                                   " MiB needed, " + ram_note(mem) + ")";
+                             return false;
+                         };
+-                        std::vector<ConvCheckpoint> disk_checks;
++                        // kv-export: the deepest checkpoint goes into the file by reference (the chain is not
++                        // touched while the engine writes), so nothing is copied for it: the preflight counts no copy
++                        const ConvCheckpoint* deepest = strata::core::session_deepest_checkpoint(*src.checks);
+                         std::string why;
+-                        if (!strata::core::session_save_checkpoints(checks, sl, admit, disk_checks, why)) {
++                        if (!admit(strata::core::session_save_peak_bytes(nullptr, sl), why)) {
+                             refuse(why, strata::core::SessionError::memory);
+                             continue;
+                         }
+-                        kept = disk_checks.size();
+-                        const strata::core::ConversationView view{live, live_imgs, disk_checks, cvec_cached};
++                        if (deepest && !strata::program::kv_export::deepest_fits(src, *deepest, [&](const ConvCheckpoint& c) {
++                                return strata::core::conversation_checkpoint_validate(c, *src.ss, g, err); })) {
++                            refuse(err.empty() ? std::string("the deepest checkpoint is not a live token prefix") : err);
++                            continue;
++                        }
++                        kept = deepest ? 1 : 0;
++                        checks_ms = ms();
++                        static const std::vector<ConvCheckpoint> no_checks;
++                        const strata::core::ConversationView view{*src.ids, *src.imgs, no_checks, src.cvec};
+                         strata::core::SavedConversation meta;
+                         std::vector<strata::core::SessionKvSource> sources;
+                         // the live running state comes off the device in one synchronous copy
+                         blocking("capture", sl.state_bytes == UINT64_MAX ? 0 : sl.state_bytes);
+-                        if (!strata::core::conversation_snapshot_sources(meta, sources, view, ss, g, session_draft,
++                        if (!strata::core::conversation_snapshot_sources(meta, sources, view, *src.ss, g, src.draft,
+                                                                          err)) {
+                             refuse(err, strata::core::SessionError::io);
+                             continue;
+@@ -18706,7 +18752,12 @@ int main(int argc, char** argv) {
+                         wo.min_free_bytes = (uint64_t) o.session_min_free_mib << 20;
+                         wo.progress = moving;
+                         wo.phase = blocking;
+-                        strata::core::SessionStatus st;
++                        wo.checkpoints.emplace();
++                        if (deepest) wo.checkpoints->push_back(deepest);
++                        if (savex)
++                            lineages.prepare(save_x, kvc.base, *src.ids, src.cvec, !src.imgs->empty(),
++                                             strata::program::kv_export::SaveLineages::geo_of_sources(sources), wo);
++                        strata::core::SessionStatus& st = save_st;
+                         if (!strata::core::session_file_write(path, meta, sources, id, bytes, err, wo, &st)) {
+                             refuse(err, st.error, st.published);
+                             continue;
+@@ -18718,10 +18769,13 @@ int main(int argc, char** argv) {
+                         refuse("not enough RAM to save the session", strata::core::SessionError::memory);
+                         continue;
+                     }
+-                    std::fprintf(stderr, "strata serve: session saved %zu tokens, %zu of %zu checkpoints, %zu bytes to %s "
+-                                 "in %.1f ms (state %.1f ms)\n", live.size(), kept, checks.size(), bytes,
+-                                 path.c_str(), ms(), capture_ms);
+-                    std::printf("SAVED %zu %zu %.1f\n", live.size(), bytes, ms());
++                    const double total_ms = ms();
++                    std::fprintf(stderr, "strata serve: session saved %zu tokens%s, %zu of %zu checkpoints, %zu bytes to %s "
++                                 "in %.1f ms (state %.1f ms: checkpoints %.1f, live %.1f; write %.1f ms: K/V reads %.1f, "
++                                 "disk %.1f)\n", src.ids->size(), save_x.delta ? " (delta)" : "", kept, src.checks->size(), bytes, path.c_str(), total_ms,
++                                 capture_ms, checks_ms, capture_ms - checks_ms, total_ms - capture_ms,
++                                 save_st.source_ms, save_st.disk_ms);
++                    lineages.answer(savex, save_x, kvc.base, *src.ids, src.cvec, !src.imgs->empty(), bytes, ms);
+                 } else {
+                     strata::core::SavedConversation image;
+                     size_t bytes = 0;
+@@ -18764,6 +18818,10 @@ int main(int argc, char** argv) {
+                         refuse(err);
+                         continue;
+                     }
++                    if (import) {   // kv-export: park it instead
++                        strata::program::kv_export::park_import(image, bytes, read_ms, path, conversations, refuse, ms);
++                        continue;
++                    }
+                     // the elastic K/V (--kv-grow) maps only the cells it has grown to: make room for the file's cells
+                     if (!kvg_ensure((int64_t) image.live.ids.size() + 256, adapt_quiesce)) {
+                         refuse("the K/V cannot grow to the saved conversation: no VRAM is left", strata::core::SessionError::memory);
+diff --git a/terminal/serve/kv_export.py b/terminal/serve/kv_export.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..69e4fd3b4e0b44a75ae87b103dc5622dca5ad73f
 --- /dev/null
-+++ b/serve/kv_export.py
++++ b/terminal/serve/kv_export.py
 @@ -0,0 +1,320 @@
 +"""kv-export: a conversation's KV state moved between Strata processes - the Python half.
 +
@@ -1084,11 +2078,11 @@ index 0000000000000000000000000000000000000000..69e4fd3b4e0b44a75ae87b103dc5622d
 +            return error(503, "the model is not loaded")
 +        return 200, {"id_slot": 0, "filename": filename, "n_imported": r["tokens"], "n_read": r["bytes"],
 +                     "timings": {"import_ms": r["ms"]}}
-diff --git a/serve/server.py b/serve/server.py
-index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37cbbec58f8 100644
---- a/serve/server.py
-+++ b/serve/server.py
-@@ -90,6 +90,9 @@ from serve.structured import StructuredOutputError, prepare_format, validated_js
+diff --git a/terminal/serve/server.py b/terminal/serve/server.py
+index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..25e320616d6810eb4786de4e1a9f18e833b885a3 100644
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -359,6 +359,9 @@ from serve.structured import StructuredOutputError, prepare_format, validated_js
  from serve import responses as responses_api  # noqa: E402
  from serve.responses import ResponsesError, error_body as responses_error_body  # noqa: E402
  from serve import images as images_api  # noqa: E402
@@ -1096,9 +2090,9 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
 +from serve.kv_export import (KV_SESSION, SESSION_ANSWERS, fnv1a64_ids,  # noqa: E402,F401
 +                             kv_session_id, session_answer, session_command)
  
- IM_END = "<|im_end|>"
- IMAGE_PAD = "<|image_pad|>"
-@@ -2905,11 +2908,11 @@ class StrataEngine:
+ 
+ def popen(what: str, args: list, role: str = "engine", **kw):
+@@ -2984,11 +2987,11 @@ class StrataEngine:
          except (OSError, AttributeError, subprocess.TimeoutExpired):
              pass
  
@@ -1113,7 +2107,7 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
          """Disk sessions: `SAVE <path>` / `RESTORE <path>` between requests (the caller holds the service FIFO).
          -> {"tokens", "bytes", "ms"}.  SessionRefused (kind, published) when the engine refused or failed the file and
          is still in step (`SERR <kind> <0|1> <reason>`).  Any line this exchange does not allow - an unknown or
-@@ -2921,16 +2924,15 @@ class StrataEngine:
+@@ -3000,16 +3003,15 @@ class StrataEngine:
          a step that blocks in one call (a flush, the device transfer): until the next line the wait is that step's
          explicit allowance (at most SESSION_WAIT_MAX_S) when it is longer than engine_silence_s - no more, so a step
          that never ends is still ended."""
@@ -1127,14 +2121,14 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
 +                self.proc.stdin.write(cmd)
 +                self.proc.stdin.flush()
          except OSError:
-             raise EngineDied(f"the engine stopped unexpectedly (exit code {self.exit_code()})") from None
+             raise self._engine_died() from None
          silence = float(self.silence_s or 0)
          heard = time.monotonic()
 -        want = "SAVED" if action == "save" else "RESTORED"
  
          def out_of_step(line: str) -> EngineDied:
              self.ended = True                               # not alive from now: the next request restarts it
-@@ -2993,6 +2995,11 @@ class StrataEngine:
+@@ -3072,6 +3074,11 @@ class StrataEngine:
                  if len(parts) != 4 or parts[1] not in SessionRefused.STATUS or parts[2] not in ("0", "1"):
                      raise out_of_step(line)
                  raise SessionRefused(parts[1], parts[3].strip(), parts[2] == "1")
@@ -1146,9 +2140,9 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
              if head == want:
                  try:
                      if len(f) != 4:
-@@ -4859,7 +4866,10 @@ def slot_save_dir(value, base: str | None = None) -> str:
-         raise ValueError(f"slot_save_path {path} is not a directory")
-     return path
+@@ -4335,7 +4342,10 @@ INKLING_REWRAP_BUDGET = 512
+ INKLING_ANSWER_OPENER = "<|message_model|><|content_text|>"     # what opens the model's text turn (finish_prompt's, the empty-reply retry's)
+ 
  
 -class Service:
 +class Service(kv_export.KvExport):
@@ -1158,7 +2152,7 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
      def __init__(self, engine: Engine, tokenizer, template: ChatTemplate, model_name: str = "qwen3.8-flash-next",
                   vision: Vision | None = None, sampling_defaults: dict | None = None,
                   fit_max_tokens: bool = True):
-@@ -5090,7 +5100,7 @@ class Service:
+@@ -4617,7 +4627,7 @@ class Service:
              cancel.set()
          return len(active)
  
@@ -1167,7 +2161,7 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
          """llama-server's POST /slots/{id}?action=save|restore {"filename": ...}: the conversation the engine holds,
          to or from a file in slot_save_path.  -> (HTTP status, body)."""
          def error(code, message):
-@@ -5098,6 +5108,10 @@ class Service:
+@@ -4625,6 +4635,10 @@ class Service:
                                      "type": "invalid_request_error" if code < 500 else "server_error"}}
          if not self.slot_save_path or not hasattr(self.engine, "session_file"):
              return error(501, "slot save/restore is disabled (start the server with --slot-save-path DIR)")
@@ -1178,7 +2172,7 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
          if getattr(self.engine, "batch", 0):
              # #465 parallel requests do not hold the FIFO and share the engine's control lines: a session file
              # could interleave with a request being admitted, so the two are not combined (the engine refuses too)
-@@ -5105,7 +5119,7 @@ class Service:
+@@ -4632,7 +4646,7 @@ class Service:
          if slot != "0":
              return error(400, "this server has one slot: 0")
          if action not in ("save", "restore"):
@@ -1187,17 +2181,17 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
          why = slot_filename_problem(filename)
          if why:
              return error(400, f"filename {why}")
-@@ -6224,6 +6238,7 @@ class Service:
+@@ -6090,6 +6104,7 @@ class Service:
               declared_only=False, deferred=False) -> Iterator[tuple[str, object]]:
          """Yields ("event", Event) as text arrives, then ("done", {"finish": .., "completion_tokens": ..}).
          `force` (forced_call): the opening of the call the reply must make - see prepare()."""
 +        self.kv_note(getattr(KV_SESSION, "sid", None), ids)
          # the model card's sampling for this thinking state, then the config's block, then the Chat settings shared with
          # apps; the request's own fields win over all of them
-         defaults = {**model_card_sampling(self.model_arch, thinking), **self.sampling_defaults, **self.shared}
-@@ -8322,13 +8337,15 @@ def make_handler(svc: Service):
-                     return
-                 if path in ("/v1/chat/completions", "/v1/messages", "/v1/responses"):
+         # #3354: when MTP drafting is active (has_mtp) and the request does not explicitly ask for sampling, a family whose engine drafts only
+@@ -8088,13 +8103,15 @@ def make_handler(svc: Service):
+                                        if path == "/v1/responses" else {"error": model_err})
+                             return
                      self.record = svc.begin_request(path, req)
 +                KV_SESSION.sid = kv_session_id(self.headers)
                  if path == "/v1/responses":
@@ -1212,10 +2206,10 @@ index c12eb6598de444b7210cd79376655cd83ac802bc..8b0a4522cc6505d4437ed95742cde37c
                      except EngineDied as e:                  # EngineSilent included: the engine was ended
                          code, body = 500, {"error": {"code": 500, "message": str(e) + "; the next request starts "
                                                       "the engine again", "type": "server_error"}}
-diff --git a/serve/session_save_retry.py b/serve/session_save_retry.py
+diff --git a/terminal/serve/session_save_retry.py b/terminal/serve/session_save_retry.py
 index 2e9368add8f1b27a7ed0f54d88d3c0cd720167d7..183da2404ec53d8f38f3a2827c567763fd289f5e 100644
---- a/serve/session_save_retry.py
-+++ b/serve/session_save_retry.py
+--- a/terminal/serve/session_save_retry.py
++++ b/terminal/serve/session_save_retry.py
 @@ -37,12 +37,13 @@ def retryable(action, error) -> bool:
              and required_mib(error) is not None)
  
@@ -1242,12 +2236,12 @@ index 2e9368add8f1b27a7ed0f54d88d3c0cd720167d7..183da2404ec53d8f38f3a2827c567763
              except refused_type as failure:
                  if not retryable(action, failure):
                      raise
-diff --git a/serve/test_kv_export.py b/serve/test_kv_export.py
+diff --git a/terminal/serve/test_kv_export.py b/terminal/serve/test_kv_export.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..d371f87883fd7f8badfc87678b811e4fd7c46cf9
+index 0000000000000000000000000000000000000000..0631e7b90a56dbe0d94baf78498346b6133c6232
 --- /dev/null
-+++ b/serve/test_kv_export.py
-@@ -0,0 +1,459 @@
++++ b/terminal/serve/test_kv_export.py
+@@ -0,0 +1,460 @@
 +"""serve/test_kv_export.py - kv-export: POST /slots/session?action=save (SAVEC) and POST /slots/0?action=import (IMPORT),
 +solo and with parallel requests (mock engine: no GPU, no pack).
 +
@@ -1512,7 +2506,8 @@ index 0000000000000000000000000000000000000000..d371f87883fd7f8badfc87678b811e4f
 +            spec.loader.exec_module(copy)
 +        finally:
 +            del sys.modules["kvx_second_server"]
-+        self.assertIsNot(copy.SessionRefused, server.SessionRefused)
++        # since upstream 0.2.16 SessionRefused lives in serve/server_parts/engines.py, so both copies share one class;
++        # before it each copy defined its own.  Either way each Service must catch its own module's class
 +        self.assertIs(copy.Service.kv_refused, copy.SessionRefused)
 +        self.assertIs(Service.kv_refused, server.SessionRefused)
 +        self.svc.kv_note("s1", [1])
@@ -1707,997 +2702,3 @@ index 0000000000000000000000000000000000000000..d371f87883fd7f8badfc87678b811e4f
 +
 +if __name__ == "__main__":
 +    unittest.main()
-diff --git a/src/core/conversation_file.cpp b/src/core/conversation_file.cpp
-index 24291be554d72ad8d9595fa15cd796d5bbbe2044..1586527888ffe2372a5892eea2aef1df325c1354 100644
---- a/src/core/conversation_file.cpp
-+++ b/src/core/conversation_file.cpp
-@@ -1,9 +1,11 @@
- #include "strata/core/conversation_file.hpp"
-+#include "session_delta_file.hpp"   // kv-export: the delta file writer's own pieces
- 
- #include <algorithm>
- #include <bit>
- #include <cerrno>
- #include <chrono>
-+#include <thread>
- #include <climits>
- #include <cstdio>
- #include <cstdlib>
-@@ -47,6 +49,7 @@ constexpr char kMagic[8] = {'S', 'T', 'R', 'S', 'E', 'S', 'S', '\x01'};
- constexpr char kEnd[8] = {'S', 'T', 'R', 'S', 'E', 'N', 'D', '\x01'};
- constexpr uint32_t kVersion = 1;
- constexpr size_t kHeader = 64, kTrailer = 16;
-+using namespace session_delta_detail;   // kv-export: the delta file (STRSDLT v1) constants and helpers, session_delta_file.hpp
- 
- // Progress for a transfer: one report after every block that was handed to (or read from) the OS, whatever its size
- // - the last, partial block included - so a small file reports too, and each report follows real movement.
-@@ -527,7 +530,10 @@ bool free_space(const std::string& path, uint64_t& out) {
- 
- class FileSink {
- public:
--    explicit FileSink(RawFile& f) : buf_(aligned_block()), f_(f) {}
-+    explicit FileSink(RawFile& f, bool write_behind = false) : buf_(aligned_block()), f_(f) {
-+        if (write_behind) spare_ = aligned_block();   // none: blocks are written in place, as before
-+    }
-+    ~FileSink() { if (pending_.joinable()) pending_.join(); }   // a failed write never reached finish()
-     bool ok() const { return buf_ != nullptr; }
-     std::string error() const {
-         if (!buf_) return "out of memory for the write buffer";
-@@ -551,6 +557,7 @@ public:
-     }
-     // last block padded to the alignment for direct I/O, then the file cut back to its exact size and flushed
-     bool finish(bool durable) {
-+        if (!settle()) { f_.close(); return false; }
-         if (!f_.is_open()) return false;
-         if (fault_) { f_.close(); return false; }
-         const size_t padded = f_.direct() ? (used_ + kAlign - 1) / kAlign * kAlign : used_;
-@@ -572,12 +579,42 @@ private:
-     void fail_with(int e) { fault_ = true; fault_kind_ = errno_kind(e); fault_msg_ = std::strerror(e); }
-     bool drain() {
-         if (write_fault) { fail_with(write_fault); return false; }
-+        if (spare_) {
-+            // write-behind: the full block goes to the writer thread; the previous one must have landed first (one
-+            // write in flight, in file order)
-+            if (!settle()) return false;
-+            std::swap(buf_, spare_);
-+            pending_n_ = used_;
-+            pending_total_ = total_;
-+            try {
-+                pending_ = std::thread([this] { pending_ok_ = f_.write_all(spare_.get(), pending_n_); });
-+            } catch (const std::system_error&) {       // no thread to be had: this block is written here instead
-+                used_ = 0;
-+                if (!f_.write_all(spare_.get(), pending_n_)) return false;
-+                if (progress) (*progress)(pending_total_, expected);
-+                return true;
-+            }
-+            used_ = 0;
-+            return true;
-+        }
-         if (!f_.write_all(buf_.get(), used_)) return false;
-         used_ = 0;
-         if (progress) (*progress)(total_, expected);
-         return true;
-     }
--    Aligned buf_;
-+    // the block in flight has landed (or there is none); its progress is reported here, on the caller's thread
-+    bool settle() {
-+        if (!pending_.joinable()) return true;
-+        pending_.join();
-+        if (!pending_ok_) return false;
-+        if (progress) (*progress)(pending_total_, expected);
-+        return true;
-+    }
-+    Aligned buf_, spare_;
-+    std::thread pending_;
-+    bool pending_ok_ = true;
-+    size_t pending_n_ = 0;
-+    uint64_t pending_total_ = 0;
-     RawFile& f_;
-     bool fault_ = false;
-     SessionError fault_kind_ = SessionError::io;
-@@ -588,7 +625,12 @@ private:
- 
- class FileSource {
- public:
--    explicit FileSource(RawFile& f) : buf_(aligned_block()), f_(f) {}
-+    // kv-export: read_ahead - a reader thread fills the next 16 MiB block while the caller parses (copies and hashes)
-+    // the current one; off when the second block cannot be allocated
-+    explicit FileSource(RawFile& f, bool read_ahead = true) : buf_(aligned_block()), f_(f) {
-+        if (read_ahead) spare_ = aligned_block();
-+    }
-+    ~FileSource() { if (ahead_.joinable()) ahead_.join(); }   // a refused parse stops before the end
-     bool ok() const { return buf_ != nullptr; }
-     std::string error() const { return buf_ ? f_.error() : std::string("out of memory for the read buffer"); }
-     SessionError kind() const { return buf_ ? f_.kind() : SessionError::memory; }
-@@ -605,22 +647,50 @@ public:
-     std::optional<Ticker> progress;
-     uint64_t expected = 0;
- private:
-+    // one block into dst: its bytes (0 at the end of the file), -1 on an error
-+    long long read_block(uint8_t* dst) {
-+        size_t have = 0;
-+        while (have < kBlock) {
-+            const long long r = f_.read_some(dst + have, kBlock - have);
-+            if (r < 0) return -1;
-+            if (r == 0) break;
-+            have += (size_t) r;
-+            if (f_.direct() && have % kAlign) break;   // short aligned read: end of file
-+        }
-+        return (long long) have;
-+    }
-+    void read_ahead() {
-+        try {
-+            ahead_ = std::thread([this] { ahead_n_ = read_block(spare_.get()); });
-+        } catch (const std::system_error&) {           // no thread to be had: fill() reads the next block itself
-+        }
-+    }
-     bool fill() {
-         at_ = have_ = 0;
--        while (have_ < kBlock) {
--            const long long r = f_.read_some(buf_.get() + have_, kBlock - have_);
--            if (r < 0) return false;
--            if (r == 0) break;
--            have_ += (size_t) r;
--            if (f_.direct() && have_ % kAlign) break;   // short aligned read: end of file
-+        long long n;
-+        if (!spare_) {
-+            n = read_block(buf_.get());
-+        } else {
-+            if (!ahead_.joinable()) {                  // the first block: read here, the next one ahead
-+                n = read_block(buf_.get());
-+            } else {
-+                ahead_.join();
-+                std::swap(buf_, spare_);
-+                n = ahead_n_;
-+            }
-+            if (n == (long long) kBlock) read_ahead(); // a whole block: there may be more
-         }
-+        if (n < 0) return false;
-+        have_ = (size_t) n;
-         const uint64_t before = total_;
-         total_ += have_;
-         if (progress && total_ > before) (*progress)(total_, expected);
-         return have_ > 0;
-     }
--    Aligned buf_;
-+    Aligned buf_, spare_;
-     RawFile& f_;
-+    std::thread ahead_;
-+    long long ahead_n_ = 0;
-     size_t at_ = 0, have_ = 0;
-     uint64_t total_ = 0;
- };
-@@ -639,8 +709,14 @@ struct Out {
-         count(c);
-         if (!f || !ok || !c) return;
-         if (hash) hash->update(p, c);
-+        const auto t = std::chrono::steady_clock::now();
-         ok = f->write(p, c);
-+        disk_ms += since(t);
-     }
-+    static double since(std::chrono::steady_clock::time_point t) {
-+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
-+    }
-+    double source_ms = 0, disk_ms = 0;   // kv-export: where a streamed write's time goes
-     void u64(uint64_t v) { raw(&v, 8); }
-     void i64(int64_t v) { raw(&v, 8); }
-     template<class T> void vec(const std::vector<T>& v) { u64(v.size()); raw(v.data(), v.size() * sizeof(T)); }
-@@ -648,26 +724,53 @@ struct Out {
-         u64(b.size());
-         b.visit(0, b.size(), [&](const uint8_t* p, size_t c, size_t) { raw(p, c); return ok; });
-     }
--    // a K/V part pulled from its owner straight into the file block (sizing pass: counted, never read)
-+    // kv-export: chunk hashes out, and the delta being written (layer: the K/V layer being written)
-+    SessionKvChunks* chunks = nullptr;
-+    const SessionDelta* delta = nullptr;
-+    size_t layer = 0;
-+    // a K/V part pulled from its owner straight into the file block (sizing pass: counted, never read).  A delta
-+    // writes (size, keep, the bytes from keep on, the chunk hashes); chunk hashes are computed as the bytes pass.
-     void source(const SessionKvSource& s, size_t part) {
-         const size_t size = s.sizes[part];
-+        const size_t keep = delta ? (size_t) delta->keep[layer][part] : 0;
-+        const size_t n_chunks = (size_t) ((size + kSessionChunk - 1) / kSessionChunk);
-         u64(size);
--        if (!f) { count(size); return; }
--        for (size_t at = 0; at < size && ok;) {
-+        if (delta) u64(keep);
-+        KvChunkHasher hashes;   // session_delta_file.hpp
-+        const bool hashing = f && (chunks || delta);
-+        if (hashing) hashes.start(n_chunks, delta, layer, part, keep);
-+        if (!f) count(size - keep);
-+        for (size_t at = keep; f && at < size && ok;) {
-             size_t room = 0;
-             uint8_t* d = f->span(room);
-             const size_t c = std::min(room, size - at);
--            if (!s.read || !s.read(part, at, d, c)) {
-+            const auto t = std::chrono::steady_clock::now();
-+            const bool got = s.read && s.read(part, at, d, c);
-+            source_ms += since(t);
-+            if (!got) {
-                 ok = false;
-                 read_failed = true;
-                 if (s.error) read_error = s.error();
-                 return;
-             }
-             if (hash) hash->update(d, c);
-+            if (hashing) hashes.update(d, c);
-             count(c);
-+            const auto t2 = std::chrono::steady_clock::now();
-             ok = ok && f->commit(c);
-+            disk_ms += since(t2);
-             at += c;
-         }
-+        if (hashing && ok) hashes.finish();
-+        if (delta) {
-+            u64(n_chunks);
-+            if (!f) count(n_chunks * 8);
-+            else if (ok) {
-+                if (hashes.list.size() != n_chunks) { ok = false; read_failed = true; read_error = "chunk hash count"; return; }
-+                raw(hashes.list.data(), hashes.list.size() * 8);
-+            }
-+        }
-+        if (hashing && ok && chunks) (*chunks)[layer][part] = std::move(hashes.list);
-     }
-     bool read_failed = false;
-     std::string read_error;
-@@ -686,15 +789,28 @@ void put_checkpoint(Out& o, const ConversationCheckpoint& c) {
-     o.u64(c.used);
- }
- 
--void put_payload(Out& o, const SavedConversation& s, const std::vector<SessionKvSource>* sources = nullptr) {
-+void put_payload(Out& o, const SavedConversation& s, const std::vector<SessionKvSource>* sources = nullptr,
-+                 bool deepest_only = false, const std::vector<const ConversationCheckpoint*>* checks = nullptr) {
-     for (int64_t g : s.geometry) o.i64(g);
-     o.i64(s.layer_lo); o.i64(s.layer_hi); o.u64(s.cvec ? 1 : 0);
-     put_checkpoint(o, s.live);
--    o.u64(s.checkpoints.size());
--    for (const auto& c : s.checkpoints) put_checkpoint(o, c);
-+    if (checks) {
-+        o.u64(checks->size());
-+        for (const ConversationCheckpoint* c : *checks) put_checkpoint(o, *c);
-+    } else if (deepest_only) {   // kv-export: a parked image keeps its chain; the file keeps what a save keeps
-+        const ConversationCheckpoint* d = session_deepest_checkpoint(s.checkpoints);
-+        o.u64(d ? 1 : 0);
-+        if (d) put_checkpoint(o, *d);
-+    } else {
-+        o.u64(s.checkpoints.size());
-+        for (const auto& c : s.checkpoints) put_checkpoint(o, c);
-+    }
-     if (sources) {
-         o.u64(sources->size());
--        for (const auto& k : *sources) {
-+        if (o.chunks) o.chunks->assign(sources->size(), {});
-+        for (size_t j = 0; j < sources->size(); ++j) {
-+            const auto& k = (*sources)[j];
-+            o.layer = j;
-             put_kv_header(o, k.format, k.cells, k.heads, k.head_dim, k.page_size, k.pooled_rows, k.idx_dim);
-             for (size_t part = 0; part < 5; ++part) o.source(k, part);
-         }
-@@ -1026,19 +1142,44 @@ uint64_t session_read_peak_bytes(uint64_t file_bytes) {
- namespace {
- bool write_impl(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
-                 const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
--                SessionStatus& st) {
-+                SessionStatus& st, bool deepest_only) {
-     st = {};
-     st.error = SessionError::invalid;   // refusals before any disk access
-     if (has_stage_parts(image)) { error = "session file: layer-split state cannot be saved"; return false; }
-     if (sources && !image.kv.empty()) { error = "session file: K/V given both in the image and as sources"; return false; }
-+    const std::vector<const ConversationCheckpoint*>* checks = opt.checkpoints ? &*opt.checkpoints : nullptr;
-+    if (checks && (deepest_only || !image.checkpoints.empty())) {
-+        error = "session file: checkpoints given both in the image and in the options";
-+        return false;
-+    }
-+    if (checks) for (const auto* c : *checks) if (!c) { error = "session file: a null checkpoint"; return false; }
-+    // kv-export: chunk hashes or a delta need the K/V as sources; an image's own K/V becomes sources here
-+    std::vector<SessionKvSource> own;
-+    if (!sources && (opt.kv_chunks || opt.delta)) {
-+        own = image_sources(image);
-+        sources = &own;
-+    }
-+    if (opt.delta && !delta_valid(*opt.delta, *sources, error)) return false;
-     Out sizing;
--    put_payload(sizing, image, sources);
-+    sizing.delta = opt.delta;
-+    put_payload(sizing, image, sources, deepest_only, checks);
-     if (sizing.overflow || sizing.n > UINT64_MAX - kHeader - kTrailer ||
-         sizing.n + kHeader + kTrailer > (uint64_t) std::numeric_limits<size_t>::max()) {
-         error = "session file: the state is too large for this build";
-         return false;
-     }
--    const uint64_t payload = sizing.n, total = kHeader + payload + kTrailer;
-+    uint64_t full_size = 0;   // a delta: the session file it rebuilds
-+    if (opt.delta) {
-+        Out whole;
-+        put_payload(whole, image, sources, deepest_only, checks);
-+        if (whole.overflow || whole.n > UINT64_MAX - kHeader - kTrailer) {
-+            error = "session file: the state is too large for this build";
-+            return false;
-+        }
-+        full_size = kHeader + whole.n + kTrailer;
-+    }
-+    const size_t header = opt.delta ? kDeltaHeader : kHeader;
-+    const uint64_t payload = sizing.n, total = header + payload + kTrailer;
-     st.error = SessionError::io;
-     if (opt.min_free_bytes) {
-         uint64_t avail = 0;
-@@ -1059,7 +1200,7 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
-         error = "session file: cannot create a temporary file beside " + path + ": " + error;
-         return false;
-     }
--    FileSink f(raw);
-+    FileSink f(raw, opt.write_behind);
-     if (!f.ok()) { st.error = SessionError::memory; error = "session file: " + f.error(); return false; }
-     if (opt.progress) f.progress.emplace(opt.progress);
-     f.phase = opt.phase;
-@@ -1068,20 +1209,26 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
-     const std::function<int(const char*)>* fault = opt.fault ? &opt.fault : nullptr;
-     f.write_fault = injected(fault, "write");
-     f.flush_fault = injected(fault, "file_flush");
--    uint8_t h[kHeader];
--    header_bytes(h, id, payload);
--    bool ok = f.write(h, kHeader);
-+    uint8_t h[kDeltaHeader];
-+    if (opt.delta) delta_header_bytes(h, id, payload, *opt.delta, full_size);
-+    else header_bytes(h, id, payload);
-+    bool ok = f.write(h, header);
-     SessionHasher hash(0);
-     Out out;
-     out.f = &f;
-     out.hash = &hash;
--    if (ok) put_payload(out, image, sources);
-+    out.chunks = opt.kv_chunks;
-+    out.delta = opt.delta;
-+    if (ok) put_payload(out, image, sources, deepest_only, checks);
-     ok = ok && out.ok && out.n == payload;
-     if (ok) {
-         const uint64_t ph = hash.digest();
--        ok = f.write(&ph, 8) && f.write(kEnd, 8);
-+        ok = f.write(&ph, 8) && f.write(opt.delta ? kDeltaEnd : kEnd, 8);
-     }
-+    const auto tf = std::chrono::steady_clock::now();
-     ok = f.finish(opt.durable) && ok;
-+    st.source_ms = out.source_ms;
-+    st.disk_ms = out.disk_ms + Out::since(tf);
-     std::string why;
-     if (!ok) {
-         why = out.read_failed ? "K/V source read" + (out.read_error.empty() ? std::string() : ": " + out.read_error)
-@@ -1102,11 +1249,11 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
- 
- bool write_guarded(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
-                    const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
--                   SessionStatus* status) {
-+                   SessionStatus* status, bool deepest_only = false) {
-     SessionStatus st;
-     bool ok = false;
-     try {
--        ok = write_impl(path, image, sources, id, bytes, error, opt, st);
-+        ok = write_impl(path, image, sources, id, bytes, error, opt, st, deepest_only);
-     } catch (const std::bad_alloc&) {
-         error = "session file: out of memory while writing " + path;
-         st.error = SessionError::memory;
-@@ -1170,6 +1317,12 @@ bool session_file_write(const std::string& path, const SavedConversation& image,
-     return write_guarded(path, image, nullptr, id, bytes, error, options, status);
- }
- 
-+bool session_file_write_parked(const std::string& path, const SavedConversation& image, const SessionFileIdentity& id,
-+                               size_t& bytes, std::string& error, const SessionWriteOptions& options,
-+                               SessionStatus* status) {
-+    return write_guarded(path, image, nullptr, id, bytes, error, options, status, true);
-+}
-+
- namespace {
- bool read_impl(const std::string& path, const SessionFileIdentity& id, SavedConversation& image,
-                size_t& bytes, std::string& error, const SessionReadLimits& limits, SessionStatus& st) {
-diff --git a/src/core/conversation_file_test.cpp b/src/core/conversation_file_test.cpp
-index fd85f2cab1c3a56716a2f6ea6893995df78eedd4..d578074d2ea169af54d7df458d91a0aa587ac2b4 100644
---- a/src/core/conversation_file_test.cpp
-+++ b/src/core/conversation_file_test.cpp
-@@ -3,6 +3,7 @@
- #include "strata/core/conversation_file.hpp"
- #include "strata/core/session_save_reclaim.hpp"
- 
-+#include <algorithm>
- #include <array>
- #include <cerrno>
- #include <chrono>
-@@ -97,6 +98,106 @@ SavedConversation sample() {
- constexpr size_t kGoldenSize = 17878535;
- constexpr uint64_t kGoldenHash = 0x70f812b350360d09ull;
- 
-+
-+// kv-export: the reference rebuild of a session file from its base and a delta (STRSDLT v1) - the receiver's job,
-+// written out here as the format's executable description.
-+uint64_t rd64(const std::vector<char>& f, size_t at) { uint64_t v; std::memcpy(&v, f.data() + at, 8); return v; }
-+struct PartAt { size_t off = 0, size = 0; };
-+// a STRSESS file: where each K/V part's bytes are
-+bool strsess_parts(const std::vector<char>& f, std::vector<std::array<PartAt, 5>>& parts) {
-+    size_t at = 64 + 18 * 8 + 3 * 8;
-+    auto need = [&](size_t n) { return at <= f.size() && n <= f.size() - at; };
-+    auto checkpoint = [&] {
-+        if (!need(8)) return false;
-+        at += 8 + rd64(f, at) * 4;                    // ids
-+        if (!need(8)) return false;
-+        at += 8 + rd64(f, at) * 16;                   // images
-+        for (int i = 0; i < 5; ++i) { if (!need(8)) return false; at += 8 + rd64(f, at); }   // gdn ple tails dead block_pos
-+        at += 8;                                      // used
-+        return need(0);
-+    };
-+    if (!checkpoint() || !need(8)) return false;
-+    const uint64_t checks = rd64(f, at); at += 8;
-+    for (uint64_t i = 0; i < checks; ++i) if (!checkpoint()) return false;
-+    if (!need(8)) return false;
-+    const uint64_t layers = rd64(f, at); at += 8;
-+    parts.assign(layers, {});
-+    for (uint64_t j = 0; j < layers; ++j) {
-+        at += 7 * 8;
-+        for (auto& p : parts[j]) {
-+            if (!need(8)) return false;
-+            p.size = rd64(f, at); at += 8;
-+            if (!need(p.size)) return false;
-+            p.off = at; at += p.size;
-+        }
-+    }
-+    return at + 16 == f.size();
-+}
-+bool rebuild(const std::vector<char>& base, const std::vector<char>& d, std::vector<char>& out, std::string& why) {
-+    auto fail = [&](const char* w) { why = w; return false; };
-+    if (d.size() < 96 || std::memcmp(d.data(), "STRSDLT\x01", 8) != 0) return fail("delta magic");
-+    uint32_t version, hsize;
-+    std::memcpy(&version, d.data() + 8, 4); std::memcpy(&hsize, d.data() + 12, 4);
-+    if (version != 1 || hsize != 80 || rd64(d, 72) != session_hash64(d.data(), 72, 0)) return fail("delta header");
-+    const uint64_t payload = rd64(d, 32), full = rd64(d, 56);
-+    if (80 + payload + 16 != d.size() || std::memcmp(d.data() + d.size() - 8, "STRSDEND", 8) != 0) return fail("delta size");
-+    if (rd64(d, d.size() - 16) != session_hash64(d.data() + 80, payload, 0)) return fail("delta payload hash");
-+    if (rd64(d, 16) != rd64(base, 16) || rd64(d, 24) != rd64(base, 24)) return fail("identity");
-+    std::vector<std::array<PartAt, 5>> bp;
-+    if (!strsess_parts(base, bp)) return fail("base layout");
-+    std::vector<char> body;                           // the rebuilt payload
-+    size_t at = 80;
-+    auto copy = [&](size_t n) { body.insert(body.end(), d.begin() + (ptrdiff_t) at, d.begin() + (ptrdiff_t) (at + n)); at += n; };
-+    auto checkpoint = [&] {
-+        copy(8 + rd64(d, at) * 4);
-+        copy(8 + rd64(d, at) * 16);
-+        for (int i = 0; i < 5; ++i) copy(8 + rd64(d, at));
-+        copy(8);
-+    };
-+    copy(18 * 8 + 3 * 8);
-+    checkpoint();
-+    const uint64_t checks = rd64(d, at); copy(8);
-+    for (uint64_t i = 0; i < checks; ++i) checkpoint();
-+    const uint64_t layers = rd64(d, at); copy(8);
-+    if (layers != bp.size()) return fail("layer count");
-+    for (uint64_t j = 0; j < layers; ++j) {
-+        copy(7 * 8);
-+        for (size_t p = 0; p < 5; ++p) {
-+            const uint64_t size = rd64(d, at), keep = rd64(d, at + 8);
-+            at += 16;
-+            if (keep > size || keep % kSessionChunk || keep > bp[j][p].size) return fail("keep");
-+            const size_t start = body.size();
-+            body.insert(body.end(), (const char*) &size, (const char*) &size + 8);
-+            body.insert(body.end(), base.begin() + (ptrdiff_t) bp[j][p].off, base.begin() + (ptrdiff_t) (bp[j][p].off + keep));
-+            body.insert(body.end(), d.begin() + (ptrdiff_t) at, d.begin() + (ptrdiff_t) (at + size - keep));
-+            at += size - keep;
-+            const uint64_t n = rd64(d, at); at += 8;
-+            if (n != (size + kSessionChunk - 1) / kSessionChunk) return fail("chunk count");
-+            for (uint64_t i = 0; i < n; ++i) {        // every chunk of the rebuilt part against the engine's hash
-+                const size_t c0 = start + 8 + i * kSessionChunk, c = (size_t) std::min<uint64_t>(kSessionChunk, size - i * kSessionChunk);
-+                if (session_hash64(body.data() + c0, c, 0) != rd64(d, at + i * 8)) return fail("chunk hash");
-+            }
-+            at += n * 8;
-+        }
-+    }
-+    if (at != 80 + payload) return fail("delta payload walk");
-+    out.assign(64, 0);
-+    std::memcpy(out.data(), "STRSESS\x01", 8);
-+    const uint32_t v1 = 1, h64 = 64;
-+    std::memcpy(out.data() + 8, &v1, 4); std::memcpy(out.data() + 12, &h64, 4);
-+    std::memcpy(out.data() + 16, d.data() + 16, 16);  // model, config
-+    const uint64_t pl = body.size();
-+    std::memcpy(out.data() + 32, &pl, 8);
-+    const uint64_t hh = session_hash64(out.data(), 56, 0);
-+    std::memcpy(out.data() + 56, &hh, 8);
-+    out.insert(out.end(), body.begin(), body.end());
-+    const uint64_t ph = session_hash64(body.data(), body.size(), 0);
-+    out.insert(out.end(), (const char*) &ph, (const char*) &ph + 8);
-+    out.insert(out.end(), "STRSEND\x01", "STRSEND\x01" + 8);
-+    if (out.size() != full) return fail("full size");
-+    return true;
-+}
-+
- bool same_checkpoint(const ConversationCheckpoint& a, const ConversationCheckpoint& b) {
-     return a.ids == b.ids && a.imgs == b.imgs && a.gdn == b.gdn && a.ple == b.ple && a.tails == b.tails &&
-            a.dead == b.dead && a.block_pos == b.block_pos && a.used == b.used && b.stage_parts.empty();
-@@ -151,6 +252,11 @@ bool rejects(const fs::path& p, const SessionFileIdentity& id, const char* expec
- } // namespace
- 
- int main() {
-+    {   // kv-export: the conversation name SAVEC checks; the same vector is pinned in serve/test_kv_export.py
-+        const int32_t ids[] = {0, 1, -1, 151643};
-+        check(session_ids_fnv1a64(ids, 4) == 0x2401b33d3e943579ULL, "SAVEC ids hash matches the server's");
-+        check(session_ids_fnv1a64(ids, 0) == 14695981039346656037ULL, "SAVEC ids hash of nothing is the basis");
-+    }
-     const fs::path dir = fs::temp_directory_path() / ("strata-session-test-" + std::to_string(
-         std::chrono::steady_clock::now().time_since_epoch().count()));
-     fs::create_directories(dir);
-@@ -190,6 +296,164 @@ int main() {
-         check(read == written, "read reports the file size");
-         check(same(original, back), "round trip is identical");
-     }
-+    // kv-export: a parked image keeps its chain; its file keeps only the deepest checkpoint, byte for byte the file
-+    // of the same image holding that checkpoint alone
-+    {
-+        const fs::path parked = dir / "parked.bin", alone = dir / "alone.bin";
-+        size_t pw = 0, aw = 0;
-+        check(session_file_write_parked(parked.string(), original, id, pw, error), "parked write succeeds");
-+        SavedConversation one = sample();
-+        one.checkpoints.erase(one.checkpoints.begin());   // sample(): checkpoints at 10 and 500 tokens
-+        check(session_file_write(alone.string(), one, id, aw, error), "write of the deepest alone");
-+        check(pw == aw && slurp(parked) == slurp(alone), "parked write keeps only the deepest checkpoint");
-+        SavedConversation back;
-+        size_t read = 0;
-+        check(session_file_read(parked.string(), id, back, read, error) && same(one, back), "parked file reads back");
-+        check(original.checkpoints.size() == 2, "parked write leaves the image untouched");
-+    }
-+    // kv-export: the writer thread (write_behind, on by default) writes the same bytes as writing each block in place
-+    {
-+        const fs::path behind = dir / "behind.bin", inplace = dir / "inplace.bin";
-+        size_t bw = 0, iw = 0;
-+        SessionWriteOptions sync_opt;
-+        sync_opt.write_behind = false;
-+        std::vector<uint64_t> reports;
-+        SessionWriteOptions behind_opt;
-+        behind_opt.progress = [&](uint64_t done, uint64_t) { reports.push_back(done); };
-+        check(session_file_write(behind.string(), original, id, bw, error, behind_opt), "write-behind write");
-+        check(session_file_write(inplace.string(), original, id, iw, error, sync_opt), "in-place write");
-+        check(bw == iw && slurp(behind) == slurp(inplace), "write-behind writes the same bytes");
-+        check(reports.size() >= 3 && reports.front() == 0 && reports.back() == bw &&
-+                  std::is_sorted(reports.begin(), reports.end()), "write-behind progress rises to the file size");
-+    }
-+    // kv-export: checkpoints by reference write the same file as the image holding copies of them
-+    {
-+        const fs::path byref = dir / "byref.bin", copied = dir / "copied.bin";
-+        size_t rw = 0, cw = 0;
-+        SavedConversation bare = sample();
-+        const std::vector<ConversationCheckpoint> chain = std::move(bare.checkpoints);
-+        bare.checkpoints.clear();
-+        SessionWriteOptions opt;
-+        opt.checkpoints = std::vector<const ConversationCheckpoint*>{&chain[1]};
-+        check(session_file_write(byref.string(), bare, id, rw, error, opt), "write with checkpoints by reference");
-+        SavedConversation one = sample();
-+        one.checkpoints.erase(one.checkpoints.begin());
-+        check(session_file_write(copied.string(), one, id, cw, error), "write with the checkpoint copied");
-+        check(rw == cw && slurp(byref) == slurp(copied), "checkpoints by reference write the same bytes");
-+        check(!session_file_write((dir / "both.bin").string(), original, id, rw, error, opt) &&
-+                  error.find("both") != std::string::npos, "checkpoints in the image and the options are refused");
-+        error.clear();
-+    }
-+    // kv-export: delta saves (STRSDLT v1).  base = sample(); next = the same conversation a turn later: layer 0's k
-+    // grew and changed after 5 MiB, layer 1's v changed after 1 KiB, the live state and checkpoints are new.
-+    {
-+        const fs::path basef = dir / "dbase.bin", deltaf = dir / "ddelta.bin", fullf = dir / "dfull.bin";
-+        SessionKvChunks base_chunks, full_chunks, delta_chunks;
-+        size_t w = 0;
-+        SessionWriteOptions bo;
-+        bo.kv_chunks = &base_chunks;
-+        check(session_file_write(basef.string(), original, id, w, error, bo), "delta: base written with chunk hashes");
-+        check(base_chunks.size() == 3 && base_chunks[0][0].size() == ((17u << 20) + 5 + kSessionChunk - 1) / kSessionChunk &&
-+                  base_chunks[0][0][0] == [&] {
-+                      SessionHasher h(0);
-+                      original.kv[0].k.visit(0, kSessionChunk, [&](const uint8_t* p, size_t c, size_t) { h.update(p, c); return true; });
-+                      return h.digest();
-+                  }(),
-+              "delta: chunk hashes of the base");
-+        SavedConversation next = sample();
-+        next.live = checkpoint(1100, 9);
-+        next.checkpoints = {checkpoint(1000, 8)};
-+        {
-+            ConversationBuffer k = pattern((18u << 20) + 77, 0);
-+            original.kv[0].k.visit(0, 5u << 20, [&](const uint8_t* p, size_t c, size_t at) {
-+                k.visit(at, c, [&](uint8_t* q, size_t c2, size_t at2) { std::memcpy(q, p + (at2 - at), c2); return true; });
-+                return true;
-+            });
-+            k.visit(5u << 20, 1, [](uint8_t* q, size_t, size_t) { *q ^= 0x5a; return true; });
-+            next.kv[0].k = std::move(k);
-+            next.kv[1].v.visit(1024, 1, [](uint8_t* q, size_t, size_t) { *q ^= 1; return true; });
-+        }
-+        SessionDelta d;
-+        d.base = 0x1111111111111111ull;
-+        d.id = 0x2222222222222222ull;
-+        d.base_chunks = &base_chunks;
-+        d.keep.assign(3, {});
-+        d.keep[0][0] = 5u << 20;                       // 20 whole chunks, all before the first change
-+        d.keep[0][1] = 4096 / kSessionChunk * kSessionChunk;   // 0: the part is smaller than a chunk
-+        d.keep[2][0] = 0;
-+        SessionWriteOptions dopt;
-+        dopt.delta = &d;
-+        dopt.kv_chunks = &delta_chunks;
-+        size_t dw = 0, fw = 0;
-+        check(session_file_write(deltaf.string(), next, id, dw, error, dopt), "delta: delta written");
-+        SessionWriteOptions fo;
-+        fo.kv_chunks = &full_chunks;
-+        check(session_file_write(fullf.string(), next, id, fw, error, fo), "delta: the full file of the same state");
-+        check(dw < fw && delta_chunks == full_chunks, "delta: smaller, and the same chunk hashes as the full file");
-+        std::vector<char> rebuilt;
-+        std::string why;
-+        const std::vector<char> base_bytes = slurp(basef), delta_bytes = slurp(deltaf), full_bytes = slurp(fullf);
-+        check(rebuild(base_bytes, delta_bytes, rebuilt, why) && rebuilt == full_bytes,
-+              ("delta: base + delta rebuilds the full file byte for byte " + why).c_str());
-+        {
-+            SavedConversation back;
-+            size_t r = 0;
-+            const fs::path rf = dir / "drebuilt.bin";
-+            std::ofstream(rf, std::ios::binary).write(rebuilt.data(), (std::streamsize) rebuilt.size());
-+            check(session_file_read(rf.string(), id, back, r, error) && same(next, back), "delta: the rebuilt file reads");
-+        }
-+        {   // what the chunk hashes protect: the receiver's copy.  A base damaged at rest inside the kept bytes, or a
-+            // delta damaged on the way, fails the rebuild
-+            std::vector<char> damaged = base_bytes;
-+            std::vector<std::array<PartAt, 5>> bp;
-+            check(strsess_parts(damaged, bp), "delta: base layout");
-+            damaged[bp[0][0].off + 12345] ^= 1;
-+            check(!rebuild(damaged, delta_bytes, rebuilt, why) && why == "chunk hash", "delta: a damaged base is caught");
-+            std::vector<char> bent = delta_bytes;
-+            bent[bent.size() - 40] ^= 1;
-+            check(!rebuild(base_bytes, bent, rebuilt, why) && why == "delta payload hash", "delta: a damaged delta is caught");
-+        }
-+        {   // what they cannot protect: the engine's own keep.  Kept bytes take the base's hashes, so a keep past the
-+            // first change rebuilds a consistent file with the base's (stale) bytes there: keep must be right
-+            SessionDelta bad = d;
-+            bad.keep[0][0] = 6u << 20;                 // past the change at 5 MiB
-+            const fs::path bf = dir / "dbad.bin";
-+            check(session_file_write(bf.string(), next, id, w, error, SessionWriteOptions{.delta = &bad}),
-+                  "delta: a keep past the change is written (the engine cannot see it)");
-+            check(rebuild(base_bytes, slurp(bf), rebuilt, why) && rebuilt != full_bytes,
-+                  "delta: ... and rebuilds a consistent file that is not the new state");
-+        }
-+        {
-+            SessionDelta odd = d;
-+            odd.keep[0][0] = kSessionChunk + 1;
-+            check(!session_file_write((dir / "dodd.bin").string(), next, id, w, error, SessionWriteOptions{.delta = &odd}) &&
-+                      error.find("whole chunks") != std::string::npos, "delta: a keep that is not whole chunks is refused");
-+            odd.keep[0][0] = (base_chunks[0][0].size() + 1) * kSessionChunk;
-+            check(!session_file_write((dir / "dodd.bin").string(), next, id, w, error, SessionWriteOptions{.delta = &odd}),
-+                  "delta: a keep past the base's chunks is refused");
-+            error.clear();
-+        }
-+        {   // a parked image (no sources) as a delta, with only its deepest checkpoint
-+            SavedConversation parked = next;
-+            parked.checkpoints.insert(parked.checkpoints.begin(), checkpoint(10, 2));
-+            const fs::path pf = dir / "dparked.bin";
-+            check(session_file_write_parked(pf.string(), parked, id, w, error, SessionWriteOptions{.delta = &d}),
-+                  "delta: a parked image written as a delta");
-+            check(rebuild(base_bytes, slurp(pf), rebuilt, why) && rebuilt == full_bytes,
-+                  "delta: the parked delta rebuilds the same full file");
-+        }
-+        if (const char* out = std::getenv("STRATA_KV_VECTORS_DIR")) {   // the small vector set for other implementations
-+            const fs::path o = out;
-+            fs::create_directories(o);
-+            fs::copy_file(basef, o / "small-base.strsess", fs::copy_options::overwrite_existing);
-+            fs::copy_file(deltaf, o / "small-delta.strsdlt", fs::copy_options::overwrite_existing);
-+            fs::copy_file(fullf, o / "small-full.strsess", fs::copy_options::overwrite_existing);
-+            std::ofstream m(o / "small-expected.txt");
-+            m << std::hex << "base_save_id " << d.base << "\nnew_save_id " << d.id << "\nfull_size " << std::dec
-+              << full_bytes.size() << "\nfull_payload_hash " << std::hex << rd64(full_bytes, full_bytes.size() - 16)
-+              << "\ndelta_size " << std::dec << delta_bytes.size() << "\n";
-+        }
-+    }
-     // writing twice produces the same bytes (deterministic format)
-     {
-         const fs::path again = dir / "again.bin";
-diff --git a/src/core/session_delta_file.hpp b/src/core/session_delta_file.hpp
-new file mode 100644
-index 0000000000000000000000000000000000000000..68ac88d194735a58531b352e7d4a00f82b9f4393
---- /dev/null
-+++ b/src/core/session_delta_file.hpp
-@@ -0,0 +1,113 @@
-+// src/core/session_delta_file.hpp - kv-export: the delta file writer's own pieces (STRSDLT v1), private to
-+// conversation_file.cpp.  Pure host code: no CUDA.
-+//
-+// conversation_file.cpp writes a delta file through the same walk as a session file (write_impl, put_payload,
-+// Out::source), so the places where the two differ stay woven into those functions, each marked "kv-export".  What
-+// stands on its own lives here, so an upstream merge of conversation_file.cpp meets a few lines instead of these
-+// definitions: the delta file's magic, end mark and 80-byte header, a host image's K/V as sources (so an image can be
-+// hashed in chunks or written as a delta), the check of a delta's keep values, and the chunk hasher a K/V part's
-+// bytes pass through.  The types the options carry (SessionDelta, SessionKvChunks, kSessionChunk) are public, in
-+// include/strata/core/session_delta.hpp.  KV-EXPORT.md documents the format; it is a contract, byte for byte.
-+#pragma once
-+
-+#include "strata/core/conversation_file.hpp"
-+
-+#include <algorithm>
-+#include <array>
-+#include <cstddef>
-+#include <cstdint>
-+#include <cstring>
-+#include <string>
-+#include <vector>
-+
-+namespace strata::core::session_delta_detail {
-+
-+// kv-export: delta files (STRSDLT v1): an 80-byte header, the same trailer size
-+inline constexpr char kDeltaMagic[8] = {'S', 'T', 'R', 'S', 'D', 'L', 'T', '\x01'};
-+inline constexpr char kDeltaEnd[8] = {'S', 'T', 'R', 'S', 'D', 'E', 'N', 'D'};
-+inline constexpr size_t kDeltaHeader = 80;
-+
-+// kv-export: the 80-byte STRSDLT v1 header
-+inline void delta_header_bytes(uint8_t* h, const SessionFileIdentity& id, uint64_t payload, const SessionDelta& d,
-+                               uint64_t full_size) {
-+    std::memset(h, 0, kDeltaHeader);
-+    std::memcpy(h, kDeltaMagic, 8);
-+    const uint32_t version = 1, size = kDeltaHeader;
-+    std::memcpy(h + 8, &version, 4);
-+    std::memcpy(h + 12, &size, 4);
-+    std::memcpy(h + 16, &id.model, 8);
-+    std::memcpy(h + 24, &id.config, 8);
-+    std::memcpy(h + 32, &payload, 8);
-+    std::memcpy(h + 40, &d.base, 8);
-+    std::memcpy(h + 48, &d.id, 8);
-+    std::memcpy(h + 56, &full_size, 8);
-+    const uint64_t hh = session_hash64(h, 72, 0);
-+    std::memcpy(h + 72, &hh, 8);
-+}
-+
-+// kv-export: an image's own K/V as sources, so a host image can be hashed in chunks or written as a delta
-+inline std::vector<SessionKvSource> image_sources(const SavedConversation& image) {
-+    std::vector<SessionKvSource> out;
-+    for (const auto& k : image.kv) {
-+        SessionKvSource s;
-+        s.format = k.format; s.cells = k.cells; s.heads = k.heads; s.head_dim = k.head_dim;
-+        s.page_size = k.page_size; s.pooled_rows = k.pooled_rows; s.idx_dim = k.idx_dim;
-+        const std::array<const ConversationBuffer*, 5> parts = {&k.k, &k.v, &k.k_scale, &k.v_scale, &k.pooled};
-+        for (size_t i = 0; i < 5; ++i) s.sizes[i] = parts[i]->size();
-+        s.read = [parts](size_t part, size_t offset, void* dst, size_t n) {
-+            if (part >= 5 || offset > parts[part]->size() || n > parts[part]->size() - offset) return false;
-+            uint8_t* d = static_cast<uint8_t*>(dst);
-+            return parts[part]->visit(offset, n, [&](const uint8_t* p, size_t c, size_t at) {
-+                std::memcpy(d + (at - offset), p, c);
-+                return true;
-+            });
-+        };
-+        s.error = [] { return std::string("K/V read out of range"); };
-+        out.push_back(std::move(s));
-+    }
-+    return out;
-+}
-+
-+// kv-export: a delta's keep values against its sources: whole chunks, within the part and the base's chunks
-+inline bool delta_valid(const SessionDelta& d, const std::vector<SessionKvSource>& kv, std::string& error) {
-+    if (!d.id || !d.base_chunks || d.keep.size() != kv.size() || d.base_chunks->size() != kv.size()) {
-+        error = "session file: the delta does not describe these K/V layers";
-+        return false;
-+    }
-+    for (size_t j = 0; j < kv.size(); ++j)
-+        for (size_t p = 0; p < 5; ++p) {
-+            const uint64_t keep = d.keep[j][p];
-+            if (keep % kSessionChunk || keep > kv[j].sizes[p] || keep / kSessionChunk > (*d.base_chunks)[j][p].size()) {
-+                error = "session file: delta keep " + std::to_string(keep) + " of layer " + std::to_string(j) +
-+                        " part " + std::to_string(p) + " is not whole chunks of both the part and the base";
-+                return false;
-+            }
-+        }
-+    return true;
-+}
-+
-+// kv-export: the chunk hashes of one K/V part as its bytes pass (Out::source): the session_hash64 (seed 0) of each
-+// kSessionChunk bytes, the last chunk possibly shorter.  A delta's kept bytes are the base's, so their hashes are the
-+// base's first keep / kSessionChunk, taken over without reading those bytes.
-+struct KvChunkHasher {
-+    std::vector<uint64_t> list;
-+    SessionHasher piece{0};
-+    size_t in_piece = 0;
-+    void start(size_t n_chunks, const SessionDelta* delta, size_t layer, size_t part, size_t keep) {
-+        list.reserve(n_chunks);
-+        if (keep) list.assign(delta->base_chunks->at(layer)[part].begin(),
-+                              delta->base_chunks->at(layer)[part].begin() + (ptrdiff_t) (keep / kSessionChunk));
-+    }
-+    void update(const uint8_t* p, size_t c) {
-+        while (c) {
-+            const size_t t = std::min<size_t>(c, kSessionChunk - in_piece);
-+            piece.update(p, t);
-+            in_piece += t; p += t; c -= t;
-+            if (in_piece == kSessionChunk) { list.push_back(piece.digest()); piece = SessionHasher(0); in_piece = 0; }
-+        }
-+    }
-+    // the last, shorter chunk (after a part that ended without error)
-+    void finish() { if (in_piece) list.push_back(piece.digest()); }
-+};
-+
-+} // namespace strata::core::session_delta_detail
-diff --git a/src/program/generate.cpp b/src/program/generate.cpp
-index 76ea52373e9bb55ee2d9d81e0fabb96cd1bd2e6d..4742fb2cc1033c05a2181a33c05afa53681dc1f2 100644
---- a/src/program/generate.cpp
-+++ b/src/program/generate.cpp
-@@ -115,6 +115,7 @@
- #include "strata/program/batch_read.hpp"
- #include "strata/program/logits_selection.hpp"
- #include "strata/program/conv_cache.hpp"
-+#include "strata/program/kv_export.hpp"   // kv-export: HELD, SAVEC, SAVEX, IMPORT
- #include "strata/program/split_rules.hpp"
- #include "strata/program/stage_reserve.hpp"
- #include "strata/program/split_walk.hpp"
-@@ -13044,6 +13045,8 @@ int main(int argc, char** argv) {
-                          segpool != nullptr ? segpool->capacity() >> 20 : (size_t) 0, ckpt_pool.on() ? "on" : "off", ckpt_pool_ready_env(),
-                          ckpt_pool.cap(), park_ckpt_bytes >> 20, cache_mib_now, stages.size());
-         segpool_kick();
-+        // kv-export: what every SAVEX wrote, so a later save of the same conversation can write a delta against it
-+        strata::program::kv_export::SaveLineages lineages;
-         // Disk sessions: what a session file is bound to.  The model fingerprint samples every model input this
-         // engine loaded, by role (conversation_file.hpp), once; the config fingerprint covers the RESOLVED settings
-         // that change what the saved bytes mean - the rope (K is cached post-RoPE), the loaded control vector, the
-@@ -16784,14 +16787,28 @@ int main(int argc, char** argv) {
-             // (fingerprint file, state capture, file flush, rename + folder flush, validation, device transfer):
-             // that step is allowed <seconds> (session_phase_limit_s) by the watchdog and by the server, no more.
-             // (A verifier commit that fails before the command still answers ERR and exits, as for a request.)
--            if (line.rfind("SAVE ", 0) == 0 || line.rfind("RESTORE ", 0) == 0) {
-+            // kv-export: HELD, SAVEC, SAVEX and IMPORT move a conversation between hosts (kv_export.hpp, KV-EXPORT.md).
-+            if (line.rfind("HELD ", 0) == 0) {
-+                strata::program::kv_export::held(line, live_ok, live, bs, conversations);
-+                continue;
-+            }
-+            const bool savex = line.rfind("SAVEX ", 0) == 0;
-+            const bool savec = line.rfind("SAVEC ", 0) == 0 || savex;
-+            if (line.rfind("SAVE ", 0) == 0 || savec || line.rfind("RESTORE ", 0) == 0 || line.rfind("IMPORT ", 0) == 0) {
-                 const bool save = line[0] == 'S';
--                const std::string path = line.substr(save ? 5 : 8);
-+                const bool import = line[0] == 'I';
-+                strata::program::kv_export::SaveCommand kvc;   // SAVEC / SAVEX
-+                std::string path;
-+                if (savec) {
-+                    if (!strata::program::kv_export::parse_save(line, savex, kvc, path)) continue;
-+                } else {
-+                    path = line.substr(save ? 5 : import ? 7 : 8);
-+                }
-                 const auto t0 = Clock::now();
-                 auto ms = [&] { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); };
-                 auto refuse = [&](const std::string& why, strata::core::SessionError kind = strata::core::SessionError::invalid,
-                                   bool published = false) {
--                    std::fprintf(stderr, "strata serve: session %s %s: %s\n", save ? "save" : "restore", path.c_str(),
-+                    std::fprintf(stderr, "strata serve: session %s %s: %s\n", save ? "save" : import ? "import" : "restore", path.c_str(),
-                                  why.c_str());
-                     std::string one = why;   // one protocol line
-                     for (char& c : one) if (c == '\n' || c == '\r') c = ' ';
-@@ -16822,7 +16839,11 @@ int main(int argc, char** argv) {
-                 if (path.empty()) { refuse("missing path"); continue; }
-                 if (!stages.empty() || multi_gpu) { refuse("session files do not support --layer-split"); continue; }
-                 if (o.peer_device >= 1) { refuse("session files do not support --peer-device"); continue; }
--                if (o.batch > 0) { refuse("session files do not support --batch (parallel requests)"); continue; }
-+                if (o.batch > 0 && !import && !savec) { refuse("session files do not support --batch (parallel requests)"); continue; }
-+                if (import && !conversations.enabled()) {
-+                    refuse("IMPORT parks the conversation: it needs --conversation-cache-mib > 0");
-+                    continue;
-+                }
-                 if (o.prompt_cache <= 0) { refuse("session files need --prompt-cache > 0"); continue; }
-                 if (!ver.wait_commit(err)) {
-                     std::printf("ERR %s\n", err.c_str());
-@@ -16842,9 +16863,25 @@ int main(int argc, char** argv) {
-                     continue;
-                 }
-                 if (save) {
--                    if (!live_ok || live.empty()) { refuse("no complete session to save"); continue; }
-+                    // kv-export: what is saved: the live session, or (SAVEC) an idle batch slot's
-+                    strata::program::kv_export::SaveSource src{&live, &live_imgs, &checks, cvec_cached, live_ok, &ss,
-+                                                               &mtp.kv_state()};
-+                    if (savec && kvc.slot >= 0 &&
-+                        !strata::program::kv_export::slot_source(kvc, bs, !stages.empty(), bslot_ss, batch_mtp, slot_mtp,
-+                                                                 src, refuse))
-+                        continue;
-+                    if (savec && !(src.ok && strata::program::kv_export::names(kvc, *src.ids))) {
-+                        // kv-export: the live session moved on: save the longest parked conversation it names
-+                        strata::program::kv_export::save_parked(path, kvc, savex, conversations, lineages, id, err,
-+                                                                (uint64_t) o.session_min_free_mib << 20, moving, blocking,
-+                                                                refuse, ms);
-+                        continue;
-+                    }
-+                    if (!src.ok || src.ids->empty()) { refuse("no complete session to save"); continue; }
-                     size_t bytes = 0, kept = 0;
--                    double capture_ms = 0;
-+                    double capture_ms = 0, checks_ms = 0;   // kv-export: where a save's pause goes
-+                    strata::core::SessionStatus save_st;
-+                    strata::program::kv_export::SaveX save_x;   // SAVEX
-                     try {
-                         // RAM PREFLIGHT for the save (not a reservation), BEFORE anything is copied: the deepest
-                         // checkpoint is chosen by reference, and the copies it will take (the list below and the one
-@@ -16857,19 +16894,19 @@ int main(int argc, char** argv) {
-                             strata::core::ConversationStateSizes z;
-                             std::string why;
-                             uint64_t state = UINT64_MAX;   // unknown sizes: the preflight refuses rather than guesses
--                            if (strata::core::conversation_session_sizes(g, ss, z, why)) {
--                                const uint64_t q = (uint64_t) std::max<int64_t>(ss.qsa_alloc, 0);
-+                            if (strata::core::conversation_session_sizes(g, *src.ss, z, why)) {
-+                                const uint64_t q = (uint64_t) std::max<int64_t>(src.ss->qsa_alloc, 0);
-                                 const uint64_t per = (uint64_t) z.tail + z.dead + z.block_pos;
-                                 if (q == 0 || per <= (UINT64_MAX - z.gdn - z.ple) / q) state = z.gdn + z.ple + q * per;
-                             }
-                             sl.state_bytes = state;
--                            sl.tokens = live.size();
--                            sl.images = live_imgs.size();
--                            sl.kv_layers = (uint64_t) std::max<int64_t>(ss.qsa_alloc, 0) + 1;
-+                            sl.tokens = src.ids->size();
-+                            sl.images = src.imgs->size();
-+                            sl.kv_layers = (uint64_t) std::max<int64_t>(src.ss->qsa_alloc, 0) + 1;
-                         }
-                         const uint64_t floor = (uint64_t) o.conversation_cache_min_free_mib << 20;
-                         pools_budget.shrink((size_t) -1);   // (the park pools' idle memory goes back before the RAM checks of a session save)
--                        if (o.session_save_reclaim) {
-+                        if (o.session_save_reclaim && src.ss == &ss) {
-                             const auto freed = strata::core::session_save_reclaim(
-                                 checks, conversations, sl, floor, strata::core::available_host_bytes);
-                             if (freed.bytes || freed.checkpoints || freed.parked) {
-@@ -16892,19 +16929,28 @@ int main(int argc, char** argv) {
-                                   " MiB needed, " + ram_note(mem) + ")";
-                             return false;
-                         };
--                        std::vector<ConvCheckpoint> disk_checks;
-+                        // kv-export: the deepest checkpoint goes into the file by reference (the chain is not
-+                        // touched while the engine writes), so nothing is copied for it: the preflight counts no copy
-+                        const ConvCheckpoint* deepest = strata::core::session_deepest_checkpoint(*src.checks);
-                         std::string why;
--                        if (!strata::core::session_save_checkpoints(checks, sl, admit, disk_checks, why)) {
-+                        if (!admit(strata::core::session_save_peak_bytes(nullptr, sl), why)) {
-                             refuse(why, strata::core::SessionError::memory);
-                             continue;
-                         }
--                        kept = disk_checks.size();
--                        const strata::core::ConversationView view{live, live_imgs, disk_checks, cvec_cached};
-+                        if (deepest && !strata::program::kv_export::deepest_fits(src, *deepest, [&](const ConvCheckpoint& c) {
-+                                return strata::core::conversation_checkpoint_validate(c, *src.ss, g, err); })) {
-+                            refuse(err.empty() ? std::string("the deepest checkpoint is not a live token prefix") : err);
-+                            continue;
-+                        }
-+                        kept = deepest ? 1 : 0;
-+                        checks_ms = ms();
-+                        static const std::vector<ConvCheckpoint> no_checks;
-+                        const strata::core::ConversationView view{*src.ids, *src.imgs, no_checks, src.cvec};
-                         strata::core::SavedConversation meta;
-                         std::vector<strata::core::SessionKvSource> sources;
-                         // the live running state comes off the device in one synchronous copy
-                         blocking("capture", sl.state_bytes == UINT64_MAX ? 0 : sl.state_bytes);
--                        if (!strata::core::conversation_snapshot_sources(meta, sources, view, ss, g, mtp.kv_state(),
-+                        if (!strata::core::conversation_snapshot_sources(meta, sources, view, *src.ss, g, *src.draft,
-                                                                          err)) {
-                             refuse(err, strata::core::SessionError::io);
-                             continue;
-@@ -16914,7 +16960,12 @@ int main(int argc, char** argv) {
-                         wo.min_free_bytes = (uint64_t) o.session_min_free_mib << 20;
-                         wo.progress = moving;
-                         wo.phase = blocking;
--                        strata::core::SessionStatus st;
-+                        wo.checkpoints.emplace();
-+                        if (deepest) wo.checkpoints->push_back(deepest);
-+                        if (savex)
-+                            lineages.prepare(save_x, kvc.base, *src.ids, src.cvec, !src.imgs->empty(),
-+                                             strata::program::kv_export::SaveLineages::geo_of_sources(sources), wo);
-+                        strata::core::SessionStatus& st = save_st;
-                         if (!strata::core::session_file_write(path, meta, sources, id, bytes, err, wo, &st)) {
-                             refuse(err, st.error, st.published);
-                             continue;
-@@ -16926,10 +16977,13 @@ int main(int argc, char** argv) {
-                         refuse("not enough RAM to save the session", strata::core::SessionError::memory);
-                         continue;
-                     }
--                    std::fprintf(stderr, "strata serve: session saved %zu tokens, %zu of %zu checkpoints, %zu bytes to %s "
--                                 "in %.1f ms (state %.1f ms)\n", live.size(), kept, checks.size(), bytes,
--                                 path.c_str(), ms(), capture_ms);
--                    std::printf("SAVED %zu %zu %.1f\n", live.size(), bytes, ms());
-+                    const double total_ms = ms();
-+                    std::fprintf(stderr, "strata serve: session saved %zu tokens%s, %zu of %zu checkpoints, %zu bytes to %s "
-+                                 "in %.1f ms (state %.1f ms: checkpoints %.1f, live %.1f; write %.1f ms: K/V reads %.1f, "
-+                                 "disk %.1f)\n", src.ids->size(), save_x.delta ? " (delta)" : "", kept, src.checks->size(), bytes, path.c_str(), total_ms,
-+                                 capture_ms, checks_ms, capture_ms - checks_ms, total_ms - capture_ms,
-+                                 save_st.source_ms, save_st.disk_ms);
-+                    lineages.answer(savex, save_x, kvc.base, *src.ids, src.cvec, !src.imgs->empty(), bytes, ms);
-                 } else {
-                     strata::core::SavedConversation image;
-                     size_t bytes = 0;
-@@ -16972,6 +17026,10 @@ int main(int argc, char** argv) {
-                         refuse(err);
-                         continue;
-                     }
-+                    if (import) {   // kv-export: park it instead
-+                        strata::program::kv_export::park_import(image, bytes, read_ms, path, conversations, refuse, ms);
-+                        continue;
-+                    }
-                     // the elastic K/V (--kv-grow) maps only the cells it has grown to: make room for the file's cells
-                     if (!kvg_ensure((int64_t) image.live.ids.size() + 256, adapt_quiesce)) {
-                         refuse("the K/V cannot grow to the saved conversation: no VRAM is left", strata::core::SessionError::memory);

@@ -31,8 +31,8 @@ done
 [ -n "$dir" ] || { echo "usage: ./apply.sh <strata-source-dir> [--with-dsv41] [--check]" >&2; exit 2; }
 [ -d "$dir" ] || { echo "apply: no such directory: $dir" >&2; exit 2; }
 dir=$(cd "$dir" && pwd -P)      # physical, as git reports its top level (a symlinked path is still a git checkout)
-[ -f "$dir/src/program/generate.cpp" ] && [ -f "$dir/serve/server.py" ] ||
-    { echo "apply: $dir does not look like a Strata source tree (no src/program/generate.cpp, serve/server.py)" >&2; exit 2; }
+[ -f "$dir/engine/src/program/generate.cpp" ] && [ -f "$dir/terminal/serve/server.py" ] ||
+    { echo "apply: $dir does not look like a Strata source tree (no engine/src/program/generate.cpp, terminal/serve/server.py: upstream 0.2.16 or later)" >&2; exit 2; }
 
 patches=("$here/patches/kv-export.patch")
 [ "$dsv41" = 1 ] && patches+=("$here/patches/dsv41-dockerfile.patch")

@@ -46,8 +46,10 @@ jobs:
           python-version: '3.12'
       - name: upstream's Python requirements at ${{ matrix.ref }}
         run: |
+          # upstream 0.2.16 moved them into terminal/; the root is the layout before it
           for f in requirements.txt requirements-dev.txt; do
-            curl -fsSL "https://raw.githubusercontent.com/Niko1221/Strata/${{ matrix.ref }}/$f" -o "$RUNNER_TEMP/$f"
+            base="https://raw.githubusercontent.com/Niko1221/Strata/${{ matrix.ref }}"
+            curl -fsSL "$base/terminal/$f" -o "$RUNNER_TEMP/$f" || curl -fsSL "$base/$f" -o "$RUNNER_TEMP/$f"
           done
           python -m pip install -q -r "$RUNNER_TEMP/requirements.txt" -r "$RUNNER_TEMP/requirements-dev.txt"
       - name: apply the overlay and run the kv-export tests

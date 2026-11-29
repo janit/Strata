@@ -10,9 +10,9 @@ no merged fork branch to keep up.
 `v0.2.13-kvx2`, whose patches are the ones here.
 
 ```
-BASE                            the upstream release the patches are made against (v0.2.13.1)
+BASE                            the upstream release the patches are made against (v0.2.23)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
-patches/dsv41-dockerfile.patch  the Dockerfile alone: the optional strata-dsv41 build (unrelated to kv-export)
+patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
 apply.sh                        apply the patches to a Strata source tree
 build.sh                        upstream ref -> checkout + apply + tests + docker build
 dev.sh                          upstream ref -> a development checkout with the overlay as one commit
@@ -23,6 +23,28 @@ LICENSE                         upstream Strata's license
 ```
 
 The patches are under the same license as Strata (MIT, `LICENSE`).
+
+## Upstream's layout since 0.2.16
+
+Upstream 0.2.16 moved its tree: the engine (`include/`, `src/`, `CMakeLists.txt`) is under `engine/`,
+the server, its requirements and its data under `terminal/` (`terminal/serve/server.py`), and the
+CUDA source-build Dockerfile is `tools/docker/Dockerfile.src` (the root `Dockerfile` is gone). The
+patches are made against that layout since BASE v0.2.23, so they apply to 0.2.16 and later only;
+`apply.sh` refuses an older tree, and `v0.2.13-kvx2` / BASE v0.2.15 (commit 8e6178d7 of this branch)
+is the overlay for those. `build.sh` builds with `tools/docker/Dockerfile.src` (the image is
+upstream's runtime image: Terminal in `/opt/strata/terminal`, engine package in
+`/opt/strata/components/engine/<version>-linux-x86_64-cuda-cuda13/`). The section notes below that
+name `serve/` and `src/` mean `terminal/serve/` and `engine/src/` now.
+
+The port to v0.2.23: `server.py` merged 3-way without a conflict; `generate.cpp` had one conflict in
+the session save, where upstream made the MTP draft optional (`session_draft`, null without `--mtp`)
+and the overlay reads from a `SaveSource`: the source's `draft` is now `session_draft` (or the slot's
+own drafter with `--batch-mtp`), `kv_layers` counts it only when present, and
+`conversation_snapshot_sources` takes the pointer. Without a draft the save lineage still treats the
+last K/V source as the draft, which keeps one cell less from the base: a slightly larger delta, never
+a wrong one. Session file format unchanged (STRSESS v1); upstream's model fingerprint now hashes the
+drafter's files as its loaders resolve them, so files from an engine before 0.2.16 may not be
+accepted by this one.
 
 ## Why an overlay
 
@@ -284,7 +306,8 @@ need no extra source.
 
 | upstream ref | kv-export.patch | dsv41-dockerfile.patch | CPU tests after applying |
 |---|---|---|---|
-| v0.2.13.1 (BASE) | clean | clean | 232 + 119 checks, test_kv_export 27 |
+| v0.2.23 (BASE) | made against it (from v0.2.15: 3-way, one conflict in generate.cpp) | empty | 243 + 119 checks, test_kv_export 27 |
+| v0.2.13.1 | clean | clean | 232 + 119 checks, test_kv_export 27 |
 | main at 13eedf55 (2026-11-12, 160 commits past v0.2.13.1) | clean | clean | same (test_kv_export 27) |
 | v0.2.12 | clean | clean | same (test_kv_export 27) |
 

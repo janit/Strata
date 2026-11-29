@@ -109,7 +109,7 @@ cmd=(nice -n 10 docker build
      --label "kvx.upstream=$ref" --label "kvx.upstream-commit=$commit" --label "kvx.commit=$built"
      --label "kvx.dsv41=$dsv41" --label "kvx.overlay=$overlay")
 [ -n "$target" ] && cmd+=(--target "$target")
-cmd+=("${extra[@]}" -t "$image" "$src")
+cmd+=("${extra[@]}" -f "$(kvx_dockerfile "$src")" -t "$image" "$src")
 printf '%q ' "${cmd[@]}"; echo
 start=$SECONDS
 "${cmd[@]}"
