@@ -1754,10 +1754,10 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                          refuse("the K/V cannot grow to the saved conversation: no VRAM is left", strata::core::SessionError::memory);
 diff --git a/terminal/serve/kv_export.py b/terminal/serve/kv_export.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..69e4fd3b4e0b44a75ae87b103dc5622dca5ad73f
+index 0000000000000000000000000000000000000000..8ec25ea6ba8cbd8263c2e697c761876daa913acd
 --- /dev/null
 +++ b/terminal/serve/kv_export.py
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,323 @@
 +"""kv-export: a conversation's KV state moved between Strata processes - the Python half.
 +
 +Everything the server adds for kv-export lives here; serve/server.py keeps only the hooks (KV-EXPORT.md has the whole
@@ -1798,7 +1798,10 @@ index 0000000000000000000000000000000000000000..69e4fd3b4e0b44a75ae87b103dc5622d
 +
 +def kv_session_id(headers) -> str | None:
 +    # the order viiwork routes by (internal/proxy sessionKey): X-Session-Affinity, then X-Session-Id
-+    # (the first non-empty one as it stands, like viiwork; one with spaces or controls names no session)
++    # (the first non-empty one as it stands, like viiwork; one with spaces or controls names no session).
++    # No headers (a handler built without a request, as upstream's own handler tests do) names no session.
++    if headers is None:
++        return None
 +    sid = headers.get("X-Session-Affinity") or headers.get("X-Session-Id") or ""
 +    # a longer id is no session (never cut short: two ids that start alike would share one remembered prompt)
 +    return sid if sid and len(sid) <= 256 and all(32 < ord(c) < 127 for c in sid) else None
@@ -2079,7 +2082,7 @@ index 0000000000000000000000000000000000000000..69e4fd3b4e0b44a75ae87b103dc5622d
 +        return 200, {"id_slot": 0, "filename": filename, "n_imported": r["tokens"], "n_read": r["bytes"],
 +                     "timings": {"import_ms": r["ms"]}}
 diff --git a/terminal/serve/server.py b/terminal/serve/server.py
-index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..25e320616d6810eb4786de4e1a9f18e833b885a3 100644
+index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f102eeb08 100644
 --- a/terminal/serve/server.py
 +++ b/terminal/serve/server.py
 @@ -359,6 +359,9 @@ from serve.structured import StructuredOutputError, prepare_format, validated_js
@@ -2193,7 +2196,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..25e320616d6810eb4786de4e1a9f18e8
                                         if path == "/v1/responses" else {"error": model_err})
                              return
                      self.record = svc.begin_request(path, req)
-+                KV_SESSION.sid = kv_session_id(self.headers)
++                KV_SESSION.sid = kv_session_id(getattr(self, "headers", None))
                  if path == "/v1/responses":
                      self._responses(req)
                  elif path.startswith("/slots/"):
@@ -2238,10 +2241,10 @@ index 2e9368add8f1b27a7ed0f54d88d3c0cd720167d7..183da2404ec53d8f38f3a2827c567763
                      raise
 diff --git a/terminal/serve/test_kv_export.py b/terminal/serve/test_kv_export.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0631e7b90a56dbe0d94baf78498346b6133c6232
+index 0000000000000000000000000000000000000000..cc2a2d5298a4c90aa1c207a6df8bb6dbc0c6e596
 --- /dev/null
 +++ b/terminal/serve/test_kv_export.py
-@@ -0,0 +1,460 @@
+@@ -0,0 +1,461 @@
 +"""serve/test_kv_export.py - kv-export: POST /slots/session?action=save (SAVEC) and POST /slots/0?action=import (IMPORT),
 +solo and with parallel requests (mock engine: no GPU, no pack).
 +
@@ -2347,6 +2350,7 @@ index 0000000000000000000000000000000000000000..0631e7b90a56dbe0d94baf78498346b6
 +        # viiwork's sessionKey (internal/proxy) routes by X-Session-Affinity first
 +        self.assertEqual(kv_session_id({"X-Session-Affinity": "a", "X-Session-Id": "b"}), "a")
 +        self.assertEqual(kv_session_id({"X-Session-Id": "b"}), "b")
++        self.assertIsNone(kv_session_id(None))   # a handler without a request (upstream's handler tests)
 +        # viiwork takes the first non-empty header as it stands, so a blank affinity hides the id there too
 +        self.assertIsNone(kv_session_id({"X-Session-Affinity": " ", "X-Session-Id": "b"}))
 +        self.assertEqual(kv_session_id({"X-Session-Affinity": "", "X-Session-Id": "b"}), "b")
