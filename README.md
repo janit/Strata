@@ -10,7 +10,7 @@ no merged fork branch to keep up.
 `v0.2.13-kvx2`, whose patches are the ones here.
 
 ```
-BASE                            the upstream release the patches are made against (v0.2.23)
+BASE                            the upstream release the patches are made against (v0.2.28)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
 patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
 apply.sh                        apply the patches to a Strata source tree
@@ -45,6 +45,23 @@ last K/V source as the draft, which keeps one cell less from the base: a slightl
 a wrong one. Session file format unchanged (STRSESS v1); upstream's model fingerprint now hashes the
 drafter's files as its loaders resolve them, so files from an engine before 0.2.16 may not be
 accepted by this one.
+
+The port to v0.2.28 (the Qwen4-35B-A3B release) had three conflicts, all small:
+
+- `conversation_file.cpp`, `put_payload`: upstream added the `STRATA_WITH_LOOP` `kLoopKeyMagic`
+  constant region beside the checkpoint list; the overlay's `checks` / `deepest_only` branches stay,
+  the `#ifdef` region follows them (both write the trailing loop key the same way).
+- `generate.cpp`, the save branch: upstream's `ConversationView` grew a fifth member, `loop_key`
+  (the looped-core adapter, compiled into the **q4_lite shape only** — Qwen4-35B-A3B's), under
+  `#ifdef STRATA_WITH_LOOP`. The overlay's view of the save source takes `loop_key_cached` under
+  the same `#ifdef`, so a q4_lite save records the mode its tokens were read with, as upstream's
+  park does. `loop_key_cached` is the live session's key at a save (a save runs between requests),
+  which is the right key for the live source; a batch slot's own key is not tracked upstream either.
+- `server.py`, `_run`: upstream added `req_explicit_loop_passes` as the first statement; the
+  overlay's `kv_note` hook follows it (independent lines).
+
+Session file format unchanged again (STRSESS v1, the loop key still the trailing 16 bytes under
+`STRATA_WITH_LOOP`); the contract (the endpoints, the stdin commands, the file bytes) did not move.
 
 ## Why an overlay
 
@@ -306,7 +323,8 @@ need no extra source.
 
 | upstream ref | kv-export.patch | dsv41-dockerfile.patch | CPU tests after applying |
 |---|---|---|---|
-| v0.2.23 (BASE) | made against it (from v0.2.15: 3-way, one conflict in generate.cpp) | empty | 243 + 119 checks, test_kv_export 27 |
+| v0.2.28 (BASE) | made against it (3-way: three conflicts, see above) | empty | 243 + 119 checks, test_kv_export 27 |
+| v0.2.23 | made against it (from v0.2.15: 3-way, one conflict in generate.cpp) | empty | 243 + 119 checks, test_kv_export 27 |
 | v0.2.13.1 | clean | clean | 232 + 119 checks, test_kv_export 27 |
 | main at 13eedf55 (2026-11-12, 160 commits past v0.2.13.1) | clean | clean | same (test_kv_export 27) |
 | v0.2.12 | clean | clean | same (test_kv_export 27) |
