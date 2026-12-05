@@ -115,13 +115,42 @@ fi
 
 [ "$build" = 1 ] || { log "done (no build): $src at $built"; exit 0; }
 
+# The image's Dockerfile: upstream's own (Dockerfile.src), with the kvx packaging fixes applied.  v0.2.28's engine
+# and vision binaries carry a RUNPATH into the build machine's /usr/local/cuda-13.0, which tools/packaging/elf_check.py
+# refuses in a package; the fix is two cmake flags, added here (the overlay's patches never touch the Dockerfile, so
+# this is the one place it lives, and a release that changes those lines fails here loudly rather than at packaging).
+# Each of the two cmake lines (the engine's, and strata-vision's under BUILD_VISION) gains the flags before its
+# backslash, on a line of its own; a line that already has them is left alone.
+dockerfile=$scratch/Dockerfile.kvx
+cp "$(kvx_dockerfile "$src")" "$dockerfile"
+python3 - "$dockerfile" <<'PY'
+import re, sys
+p = sys.argv[1]
+lines = open(p).read().split('\n')
+flags = ['-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON', '"-DCMAKE_INSTALL_RPATH=\\$ORIGIN"']
+out, n, i = [], 0, 0
+while i < len(lines):
+    line = lines[i]
+    out.append(line)
+    if ('cmake -G Ninja' in line and line.rstrip().endswith('\\')
+            and not any(f in line for f in flags)):
+        indent = line[:len(line) - len(line.lstrip())]
+        out.append(indent + ' '.join(flags) + ' \\')
+        n += 1
+    i += 1
+if n < 2:
+    sys.exit(f"kvx: {p}: expected an engine and a vision cmake line to fix, found {n}")
+open(p, 'w').write('\n'.join(out))
+print(f"kvx: {p}: {n} cmake lines carry the install RPATH (elf_check)")
+PY
+
 log "docker build -> $image (archs $archs${target:+, target $target})"
 cmd=(nice -n 10 docker build
      --build-arg "CUDA_ARCHITECTURES=$archs" --build-arg "STRATA_COMMIT=$built"
      --label "kvx.upstream=$ref" --label "kvx.upstream-commit=$commit" --label "kvx.commit=$built"
      --label "kvx.dsv41=$dsv41" --label "kvx.overlay=$overlay")
 [ -n "$target" ] && cmd+=(--target "$target")
-cmd+=("${extra[@]}" -f "$(kvx_dockerfile "$src")" -t "$image" "$src")
+cmd+=("${extra[@]}" -f "$dockerfile" -t "$image" "$src")
 printf '%q ' "${cmd[@]}"; echo
 start=$SECONDS
 "${cmd[@]}"
