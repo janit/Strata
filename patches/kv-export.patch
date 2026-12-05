@@ -263,10 +263,10 @@ index 0000000000000000000000000000000000000000..e2505f5364b0bbc9b601a19f8d7bcbdc
 +- `serve/test_kv_export.py` also covers the base field: a delta answer, an unknown base, malformed
 +  ids, and an answer out of step, which ends the engine.
 diff --git a/engine/include/strata/core/conversation_cache.hpp b/engine/include/strata/core/conversation_cache.hpp
-index 23ce99dcf504d9262517576cf92fdd8b879ec354..b499caee9e749af341b6f852f3600b8154db0245 100644
+index f3fe6532d11f58f1172890c50a6bc1b7e28dd5a0..4909aee939e0812800325774f5f5c523de0489a8 100644
 --- a/engine/include/strata/core/conversation_cache.hpp
 +++ b/engine/include/strata/core/conversation_cache.hpp
-@@ -435,6 +435,8 @@ public:
+@@ -482,6 +482,8 @@ public:
              if (serials_[i] == serial) return i;
          return SIZE_MAX;
      }
@@ -759,7 +759,7 @@ index 0000000000000000000000000000000000000000..6f7b062edca16d65b6c7023573a1a2ae
 +
 +} // namespace strata::program::kv_export
 diff --git a/engine/src/core/conversation_file.cpp b/engine/src/core/conversation_file.cpp
-index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734de40fcea 100644
+index d04154c77b6f9c7174af2ec012bb4c143002dcd7..de110941fab225bb3d06e30ad2680e39f534fc10 100644
 --- a/engine/src/core/conversation_file.cpp
 +++ b/engine/src/core/conversation_file.cpp
 @@ -1,9 +1,11 @@
@@ -991,7 +991,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
      }
      bool read_failed = false;
      std::string read_error;
-@@ -686,15 +789,28 @@ void put_checkpoint(Out& o, const ConversationCheckpoint& c) {
+@@ -686,18 +789,31 @@ void put_checkpoint(Out& o, const ConversationCheckpoint& c) {
      o.u64(c.used);
  }
  
@@ -1014,6 +1014,9 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
 +        o.u64(s.checkpoints.size());
 +        for (const auto& c : s.checkpoints) put_checkpoint(o, c);
 +    }
+ #ifdef STRATA_WITH_LOOP
+     constexpr uint64_t kLoopKeyMagic = 0x4c4f4f504b455931ull;   // "LOOPKEY1"
+ #endif
      if (sources) {
          o.u64(sources->size());
 -        for (const auto& k : *sources) {
@@ -1024,7 +1027,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
              put_kv_header(o, k.format, k.cells, k.heads, k.head_dim, k.page_size, k.pooled_rows, k.idx_dim);
              for (size_t part = 0; part < 5; ++part) o.source(k, part);
          }
-@@ -1083,19 +1199,44 @@ uint64_t session_read_peak_bytes(uint64_t file_bytes) {
+@@ -1101,19 +1217,44 @@ uint64_t session_read_peak_bytes(uint64_t file_bytes) {
  namespace {
  bool write_impl(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
                  const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
@@ -1072,7 +1075,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
      st.error = SessionError::io;
      if (opt.min_free_bytes) {
          uint64_t avail = 0;
-@@ -1116,7 +1257,7 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+@@ -1134,7 +1275,7 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
          error = "session file: cannot create a temporary file beside " + path + ": " + error;
          return false;
      }
@@ -1081,7 +1084,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
      if (!f.ok()) { st.error = SessionError::memory; error = "session file: " + f.error(); return false; }
      if (opt.progress) f.progress.emplace(opt.progress);
      f.phase = opt.phase;
-@@ -1125,20 +1266,26 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+@@ -1143,20 +1284,26 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
      const std::function<int(const char*)>* fault = opt.fault ? &opt.fault : nullptr;
      f.write_fault = injected(fault, "write");
      f.flush_fault = injected(fault, "file_flush");
@@ -1113,7 +1116,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
      std::string why;
      if (!ok) {
          why = out.read_failed ? "K/V source read" + (out.read_error.empty() ? std::string() : ": " + out.read_error)
-@@ -1159,11 +1306,11 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+@@ -1177,11 +1324,11 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
  
  bool write_guarded(const std::string& path, const SavedConversation& image, const std::vector<SessionKvSource>* sources,
                     const SessionFileIdentity& id, size_t& bytes, std::string& error, const SessionWriteOptions& opt,
@@ -1127,7 +1130,7 @@ index 2170fb95e24937cbb471697c0b061a9ef8b2dea2..2967d5f89456c7276677ce3632895734
      } catch (const std::bad_alloc&) {
          error = "session file: out of memory while writing " + path;
          st.error = SessionError::memory;
-@@ -1227,6 +1374,12 @@ bool session_file_write(const std::string& path, const SavedConversation& image,
+@@ -1245,6 +1392,12 @@ bool session_file_write(const std::string& path, const SavedConversation& image,
      return write_guarded(path, image, nullptr, id, bytes, error, options, status);
  }
  
@@ -1556,10 +1559,10 @@ index 0000000000000000000000000000000000000000..68ac88d194735a58531b352e7d4a00f8
 +
 +} // namespace strata::core::session_delta_detail
 diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
-index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c88a5215fa 100644
+index c0ce81bfc345558459fe4b77df7ef8a1781e307d..6eb7f2c7aaadafbdfe7f423c4818b51d938e4d2a 100644
 --- a/engine/src/program/generate.cpp
 +++ b/engine/src/program/generate.cpp
-@@ -128,6 +128,7 @@
+@@ -132,6 +132,7 @@
  #include "strata/program/batch_read.hpp"
  #include "strata/program/logits_selection.hpp"
  #include "strata/program/conv_cache.hpp"
@@ -1567,7 +1570,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
  #include "strata/program/split_rules.hpp"
  #include "strata/program/stage_reserve.hpp"
  #include "strata/program/split_walk.hpp"
-@@ -13957,6 +13958,8 @@ int main(int argc, char** argv) {
+@@ -14451,6 +14452,8 @@ int main(int argc, char** argv) {
                           segpool != nullptr ? segpool->capacity() >> 20 : (size_t) 0, ckpt_pool.on() ? "on" : "off", ckpt_pool_ready_env(),
                           ckpt_pool.cap(), park_ckpt_bytes >> 20, cache_mib_now, stages.size());
          segpool_kick();
@@ -1576,7 +1579,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
          // Disk sessions: what a session file is bound to.  The model fingerprint samples every model input this
          // engine loaded, by role (conversation_file.hpp), once; the config fingerprint covers the RESOLVED settings
          // that change what the saved bytes mean - the rope (K is cached post-RoPE), the loaded control vector, the
-@@ -18575,14 +18578,28 @@ int main(int argc, char** argv) {
+@@ -19139,14 +19142,28 @@ int main(int argc, char** argv) {
              // (fingerprint file, state capture, file flush, rename + folder flush, validation, device transfer):
              // that step is allowed <seconds> (session_phase_limit_s) by the watchdog and by the server, no more.
              // (A verifier commit that fails before the command still answers ERR and exits, as for a request.)
@@ -1608,7 +1611,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                                   why.c_str());
                      std::string one = why;   // one protocol line
                      for (char& c : one) if (c == '\n' || c == '\r') c = ' ';
-@@ -18613,7 +18630,11 @@ int main(int argc, char** argv) {
+@@ -19177,7 +19194,11 @@ int main(int argc, char** argv) {
                  if (path.empty()) { refuse("missing path"); continue; }
                  if (!stages.empty() || multi_gpu) { refuse("session files do not support --layer-split"); continue; }
                  if (o.peer_device >= 1) { refuse("session files do not support --peer-device"); continue; }
@@ -1621,7 +1624,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                  if (o.prompt_cache <= 0) { refuse("session files need --prompt-cache > 0"); continue; }
                  const auto* session_draft = use_mtp ? &mtp.kv_state() : nullptr;
                  if (!ver.wait_commit(err)) {
-@@ -18634,9 +18655,25 @@ int main(int argc, char** argv) {
+@@ -19198,9 +19219,25 @@ int main(int argc, char** argv) {
                      continue;
                  }
                  if (save) {
@@ -1649,7 +1652,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                      try {
                          // RAM PREFLIGHT for the save (not a reservation), BEFORE anything is copied: the deepest
                          // checkpoint is chosen by reference, and the copies it will take (the list below and the one
-@@ -18649,19 +18686,19 @@ int main(int argc, char** argv) {
+@@ -19213,19 +19250,19 @@ int main(int argc, char** argv) {
                              strata::core::ConversationStateSizes z;
                              std::string why;
                              uint64_t state = UINT64_MAX;   // unknown sizes: the preflight refuses rather than guesses
@@ -1675,7 +1678,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                              const auto freed = strata::core::session_save_reclaim(
                                  checks, conversations, sl, floor, strata::core::available_host_bytes);
                              if (freed.bytes || freed.checkpoints || freed.parked) {
-@@ -18684,19 +18721,28 @@ int main(int argc, char** argv) {
+@@ -19248,23 +19285,32 @@ int main(int argc, char** argv) {
                                    " MiB needed, " + ram_note(mem) + ")";
                              return false;
                          };
@@ -1690,7 +1693,6 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                              continue;
                          }
 -                        kept = disk_checks.size();
--                        const strata::core::ConversationView view{live, live_imgs, disk_checks, cvec_cached};
 +                        if (deepest && !strata::program::kv_export::deepest_fits(src, *deepest, [&](const ConvCheckpoint& c) {
 +                                return strata::core::conversation_checkpoint_validate(c, *src.ss, g, err); })) {
 +                            refuse(err.empty() ? std::string("the deepest checkpoint is not a live token prefix") : err);
@@ -1699,7 +1701,13 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
 +                        kept = deepest ? 1 : 0;
 +                        checks_ms = ms();
 +                        static const std::vector<ConvCheckpoint> no_checks;
+ #ifdef STRATA_WITH_LOOP
+-                        const strata::core::ConversationView view{live, live_imgs, disk_checks, cvec_cached, loop_key_cached};
++                        const strata::core::ConversationView view{*src.ids, *src.imgs, no_checks, src.cvec, loop_key_cached};
+ #else
+-                        const strata::core::ConversationView view{live, live_imgs, disk_checks, cvec_cached};
 +                        const strata::core::ConversationView view{*src.ids, *src.imgs, no_checks, src.cvec};
+ #endif
                          strata::core::SavedConversation meta;
                          std::vector<strata::core::SessionKvSource> sources;
                          // the live running state comes off the device in one synchronous copy
@@ -1709,7 +1717,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                                                                           err)) {
                              refuse(err, strata::core::SessionError::io);
                              continue;
-@@ -18706,7 +18752,12 @@ int main(int argc, char** argv) {
+@@ -19274,7 +19320,12 @@ int main(int argc, char** argv) {
                          wo.min_free_bytes = (uint64_t) o.session_min_free_mib << 20;
                          wo.progress = moving;
                          wo.phase = blocking;
@@ -1723,7 +1731,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                          if (!strata::core::session_file_write(path, meta, sources, id, bytes, err, wo, &st)) {
                              refuse(err, st.error, st.published);
                              continue;
-@@ -18718,10 +18769,13 @@ int main(int argc, char** argv) {
+@@ -19286,10 +19337,13 @@ int main(int argc, char** argv) {
                          refuse("not enough RAM to save the session", strata::core::SessionError::memory);
                          continue;
                      }
@@ -1741,7 +1749,7 @@ index af2724f6a28cb195b04a8df60769fb0e1e80f7ae..517745e6f6868b1aaf55a2b92e98e6c8
                  } else {
                      strata::core::SavedConversation image;
                      size_t bytes = 0;
-@@ -18764,6 +18818,10 @@ int main(int argc, char** argv) {
+@@ -19332,6 +19386,10 @@ int main(int argc, char** argv) {
                          refuse(err);
                          continue;
                      }
@@ -2082,10 +2090,10 @@ index 0000000000000000000000000000000000000000..8ec25ea6ba8cbd8263c2e697c761876d
 +        return 200, {"id_slot": 0, "filename": filename, "n_imported": r["tokens"], "n_read": r["bytes"],
 +                     "timings": {"import_ms": r["ms"]}}
 diff --git a/terminal/serve/server.py b/terminal/serve/server.py
-index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f102eeb08 100644
+index 1091a016c19426f9669a0611b43a75058bdbc4f5..9b8aedaadefe7a6d4b5168ed3467ccba675be89b 100644
 --- a/terminal/serve/server.py
 +++ b/terminal/serve/server.py
-@@ -359,6 +359,9 @@ from serve.structured import StructuredOutputError, prepare_format, validated_js
+@@ -365,6 +365,9 @@ from serve.structured import StructuredOutputError, prepare_format, validated_js
  from serve import responses as responses_api  # noqa: E402
  from serve.responses import ResponsesError, error_body as responses_error_body  # noqa: E402
  from serve import images as images_api  # noqa: E402
@@ -2095,7 +2103,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
  
  
  def popen(what: str, args: list, role: str = "engine", **kw):
-@@ -2984,11 +2987,11 @@ class StrataEngine:
+@@ -3153,11 +3156,11 @@ class StrataEngine:
          except (OSError, AttributeError, subprocess.TimeoutExpired):
              pass
  
@@ -2110,7 +2118,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
          """Disk sessions: `SAVE <path>` / `RESTORE <path>` between requests (the caller holds the service FIFO).
          -> {"tokens", "bytes", "ms"}.  SessionRefused (kind, published) when the engine refused or failed the file and
          is still in step (`SERR <kind> <0|1> <reason>`).  Any line this exchange does not allow - an unknown or
-@@ -3000,16 +3003,15 @@ class StrataEngine:
+@@ -3169,16 +3172,15 @@ class StrataEngine:
          a step that blocks in one call (a flush, the device transfer): until the next line the wait is that step's
          explicit allowance (at most SESSION_WAIT_MAX_S) when it is longer than engine_silence_s - no more, so a step
          that never ends is still ended."""
@@ -2131,7 +2139,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
  
          def out_of_step(line: str) -> EngineDied:
              self.ended = True                               # not alive from now: the next request restarts it
-@@ -3072,6 +3074,11 @@ class StrataEngine:
+@@ -3241,6 +3243,11 @@ class StrataEngine:
                  if len(parts) != 4 or parts[1] not in SessionRefused.STATUS or parts[2] not in ("0", "1"):
                      raise out_of_step(line)
                  raise SessionRefused(parts[1], parts[3].strip(), parts[2] == "1")
@@ -2143,7 +2151,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
              if head == want:
                  try:
                      if len(f) != 4:
-@@ -4335,7 +4342,10 @@ INKLING_REWRAP_BUDGET = 512
+@@ -4565,7 +4572,10 @@ INKLING_REWRAP_BUDGET = 512
  INKLING_ANSWER_OPENER = "<|message_model|><|content_text|>"     # what opens the model's text turn (finish_prompt's, the empty-reply retry's)
  
  
@@ -2155,7 +2163,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
      def __init__(self, engine: Engine, tokenizer, template: ChatTemplate, model_name: str = "qwen3.8-flash-next",
                   vision: Vision | None = None, sampling_defaults: dict | None = None,
                   fit_max_tokens: bool = True):
-@@ -4617,7 +4627,7 @@ class Service:
+@@ -4880,7 +4890,7 @@ class Service:
              cancel.set()
          return len(active)
  
@@ -2164,8 +2172,8 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
          """llama-server's POST /slots/{id}?action=save|restore {"filename": ...}: the conversation the engine holds,
          to or from a file in slot_save_path.  -> (HTTP status, body)."""
          def error(code, message):
-@@ -4625,6 +4635,10 @@ class Service:
-                                     "type": "invalid_request_error" if code < 500 else "server_error"}}
+@@ -4890,6 +4900,10 @@ class Service:
+             return error(501, "hy4-flash does not support session files")
          if not self.slot_save_path or not hasattr(self.engine, "session_file"):
              return error(501, "slot save/restore is disabled (start the server with --slot-save-path DIR)")
 +        if slot == "session":
@@ -2175,7 +2183,7 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
          if getattr(self.engine, "batch", 0):
              # #465 parallel requests do not hold the FIFO and share the engine's control lines: a session file
              # could interleave with a request being admitted, so the two are not combined (the engine refuses too)
-@@ -4632,7 +4646,7 @@ class Service:
+@@ -4897,7 +4911,7 @@ class Service:
          if slot != "0":
              return error(400, "this server has one slot: 0")
          if action not in ("save", "restore"):
@@ -2184,17 +2192,17 @@ index cb4a70f4bc1fac91b73a27f7a69cc6a274868faa..4fe738ed99f12a4fb27b1eeeb957a22f
          why = slot_filename_problem(filename)
          if why:
              return error(400, f"filename {why}")
-@@ -6090,6 +6104,7 @@ class Service:
-              declared_only=False, deferred=False) -> Iterator[tuple[str, object]]:
+@@ -6431,6 +6445,7 @@ class Service:
          """Yields ("event", Event) as text arrives, then ("done", {"finish": .., "completion_tokens": ..}).
          `force` (forced_call): the opening of the call the reply must make - see prepare()."""
+         req_explicit_loop_passes = isinstance(sampling, dict) and sampling.get("loop_passes") is not None
 +        self.kv_note(getattr(KV_SESSION, "sid", None), ids)
          # the model card's sampling for this thinking state, then the config's block, then the Chat settings shared with
          # apps; the request's own fields win over all of them
          # #3354: when MTP drafting is active (has_mtp) and the request does not explicitly ask for sampling, a family whose engine drafts only
-@@ -8088,13 +8103,15 @@ def make_handler(svc: Service):
-                                        if path == "/v1/responses" else {"error": model_err})
+@@ -8454,13 +8469,15 @@ def make_handler(svc: Service):
                              return
+                 if path in ("/completion", "/v1/chat/completions", "/v1/messages", "/v1/responses"):
                      self.record = svc.begin_request(path, req)
 +                KV_SESSION.sid = kv_session_id(getattr(self, "headers", None))
                  if path == "/v1/responses":
