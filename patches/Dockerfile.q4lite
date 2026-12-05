@@ -1,0 +1,57 @@
+# kvx: the q4_lite shape engine (Qwen4-35B-A3B) built from the SAME kv-export-patched tree
+# as the kvx image, and added to it under components/shapes/q4_lite — the way upstream's
+# ready-made image carries its signed strata-q4-lite package. Upstream's Dockerfile.src
+# builds hy4, inkling2 and ling32 but not q4_lite, and the feed's q4_lite package is
+# built from upstream's UNPATCHED tree: it carries no kv-export hooks, so a Qwen4 model
+# on it has no session save/import. This is the patched one.
+#
+#   docker build -f patches/Dockerfile.q4lite --build-arg KVX_IMAGE=strata-cuda:<ref>-kvx \
+#       -t strata-cuda:<ref>-kvx-q4 <patched src tree>
+#
+# build.sh --shape q4_lite does this in one command (it builds the kvx image first, then
+# this stage onto it). Same flags as upstream's Dockerfile.src engine build, except the
+# geometry: -DSTRATA_GEOMETRY=q4_lite, which is also where the looped-core adapter
+# (STRATA_WITH_LOOP) compiles in — the one shape whose ConversationView carries loop_key.
+ARG CUDA_IMAGE=nvidia/cuda:13.0.0-devel-ubuntu24.04
+ARG KVX_IMAGE=strata-cuda:v0.2.28-kvx1
+
+FROM ${CUDA_IMAGE} AS q4
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PATH=/venv/bin:$PATH
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates git libgomp1 libatomic1 python3 python3-pip python3-venv unzip \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY . .
+ARG CUDA_ARCHITECTURES="86;89;120"
+ARG ENGINE_VERSION=
+RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir -r terminal/requirements.txt -r terminal/requirements-build.txt
+RUN set -e; \
+    real=""; for a in $(echo "$CUDA_ARCHITECTURES" | tr ';,' '  '); do real="$real;${a}-real"; done; real=${real#;}; \
+    last=$(echo "$CUDA_ARCHITECTURES" | tr ';,' '  ' | awk '{print $NF}'); \
+    /venv/bin/cmake -G Ninja -S engine -B build -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON -DSTRATA_BUILD_TESTS=OFF \
+        -DSTRATA_BUILD_HY4=OFF -DSTRATA_BUILD_INKLING=OFF -DSTRATA_BUILD_INKLING2=OFF -DSTRATA_BUILD_LING32=OFF \
+        -DSTRATA_NATIVE_EXPERTS=ON -DSTRATA_PORTABLE=ON -DSTRATA_Q6K_EXPERTS=ON -DSTRATA_GEOMETRY=q4_lite \
+        "-DCMAKE_CUDA_ARCHITECTURES=${real};${last}-virtual"; \
+    /venv/bin/cmake --build build --target strata -j "$(nproc)"
+RUN set -e; \
+    mkdir -p /stage /shapes/q4_lite/engine; \
+    cp build/strata /stage/; \
+    [ -f build/libstrata_kq.so ] && cp build/libstrata_kq.so /stage/ || true; \
+    ver="${ENGINE_VERSION:-$(sed -n 's/^[[:space:]]*project([^)]*VERSION[[:space:]]*\([0-9][0-9.]*\).*/\1/p' engine/CMakeLists.txt | head -1)}"; \
+    cudafull=$(nvcc --version | sed -n 's/.*release \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1); cudamajor=${cudafull%%.*}; \
+    if [ "$cudamajor" = 13 ]; then mindriver=580.65; else mindriver=575.51; fi; \
+    echo "{\"version\": \"$ver\", \"source\": \"docker build (kvx q4_lite)\", \"archs\": \"$CUDA_ARCHITECTURES\", \"cuda\": \"$cudafull\", \"portable\": true}" > /stage/BUILD.json; \
+    python3 tools/packaging/collect_libs.py --binary build/strata --search /usr/local/cuda/lib64 --out /stage --also 'libcublasLt.so*'; \
+    archs=""; for a in $(echo "$CUDA_ARCHITECTURES" | tr ';,' '  '); do archs="$archs --arch sm_$a"; done; \
+    last=$(echo "$CUDA_ARCHITECTURES" | tr ';,' '  ' | awk '{print $NF}'); \
+    python3 tools/packaging/package_engine.py --src /stage --backend cuda --shape q4_lite --version "$ver" --out /shapes/q4_lite/engine $archs --arch "compute_$last" \
+        --min-driver nvidia=$mindriver --variant cuda$cudamajor --platform linux-x86_64 --build-id "docker-source-${ver}-cuda${cudafull}-kvx" \
+        --include SYSTEM-LIBS.txt --include 'libstrata_kq*' --include 'licenses/*'; \
+    for d in /shapes/*/engine/*/; do python3 tools/packaging/package_engine.py --verify "$d"; python3 tools/packaging/binary_deps.py "$d"; done
+
+FROM ${KVX_IMAGE}
+COPY --from=q4 /shapes/ /opt/strata/components/shapes/
+RUN set -e; for d in /opt/strata/components/shapes/q4_lite/engine/*/; do \
+      miss=$(LD_LIBRARY_PATH="$d" ldd "$d/strata" 2>/dev/null | grep 'not found' | grep -v -E 'libcuda\.so|libnvidia' || true); \
+      [ -z "$miss" ] || { echo "MISSING LIBRARIES in $d: $miss"; exit 1; }; echo "q4_lite engine at $d"; done
+LABEL kvx.q4_lite="built from the kv-export-patched tree"

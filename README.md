@@ -13,8 +13,11 @@ no merged fork branch to keep up.
 BASE                            the upstream release the patches are made against (v0.2.28)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
 patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
+patches/Dockerfile.q4lite       the q4_lite (Qwen4-35B-A3B) shape engine from the PATCHED tree, added to a kvx
+                                image under components/shapes/q4_lite (build.sh --shape q4_lite)
 apply.sh                        apply the patches to a Strata source tree
-build.sh                        upstream ref -> checkout + apply + tests + docker build
+build.sh                        upstream ref -> checkout + apply + tests + docker build (--shape q4_lite adds the
+                                Qwen4 engine)
 dev.sh                          upstream ref -> a development checkout with the overlay as one commit
 make-patches.sh                 a development checkout -> patches/ (and BASE)
 lib.sh                          what build.sh and dev.sh share (sourced, not run)
@@ -83,8 +86,23 @@ say), a branch (`main`) or a commit id.
                                                     # compile check of the engine only:
                                                     # strata-cuda:v0.2.14-kvx-engine-build
 ./build.sh main --no-build                          # does upstream's tip still take the patch and pass?
+./build.sh v0.2.28 --shape q4_lite                  # + the Qwen4 engine from the patched tree:
+                                                    # strata-cuda:v0.2.28-kvx-q4
 ./apply.sh ~/some/strata-checkout --check           # report only, change nothing
 ```
+
+**`--shape q4_lite` and why it exists.** Qwen4-35B-A3B runs only on the `q4_lite` shape
+engine, and upstream's image carries that engine as a package from the signed feed — built
+from upstream's **unpatched** tree, so it has no kv-export: a Qwen4 model on it cannot save
+or import a session. `--shape q4_lite` builds the *patched* checkout a second time with
+`-DSTRATA_GEOMETRY=q4_lite` (`patches/Dockerfile.q4lite`) and packages it with upstream's
+own `package_engine.py --shape q4_lite` into `/opt/strata/components/shapes/q4_lite/engine/`,
+the same place the feed's package sits, so a model's JSON names that binary as its `"exe"`.
+q4_lite is also the one shape where `STRATA_WITH_LOOP` (the looped-core adapter) compiles
+in, so it is the shape whose `ConversationView` carries `loop_key` — the save path's
+`#ifdef` there is compiled by this build and by no other. The gfx906 image
+(`docker/Dockerfile.strata` in viiwork) already builds the checkout a second time the same
+way; this is the CUDA side of the same thing.
 
 A checkout of this branch is all `build.sh` needs, wherever it is (`<overlay>` below). It makes a scratch checkout under
 `~/strata-kvx-build/<ref>/src` (`KVX_SCRATCH` overrides the parent). Upstream is

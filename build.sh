@@ -2,7 +2,7 @@
 # Build a Strata image of an upstream ref with kv-export injected.  Needs only a checkout of this branch (kvx).
 #
 #   ./build.sh <upstream-ref> [--archs "86;89;120"] [--tag <image>] [--with-dsv41] [--skip-tests]
-#              [--target <stage>] [--build-arg K=V ...] [--no-build]
+#              [--target <stage>] [--build-arg K=V ...] [--no-build] [--shape q4_lite]
 #
 #   <upstream-ref>   a tag of upstream Strata (v0.2.13.1), a branch of it (main: always upstream's branch, never a
 #                    local one) or a commit id (all 40 digits, or 4-40 when $STRATA_REPO has it)
@@ -14,6 +14,12 @@
 #   --target         build only that Dockerfile stage (engine-build is the quick compile check)
 #   --build-arg      passed to docker build as it is (repeatable)
 #   --no-build       stop after the tests
+#   --shape <name>   also build that model-shape engine from the PATCHED tree and add it to the image under
+#                    /opt/strata/components/shapes/<name>/engine/ (patches/Dockerfile.q4lite; today q4_lite, the
+#                    Qwen4-35B-A3B shape). Upstream's image carries the feed's shape packages, which are built from
+#                    upstream's UNPATCHED tree and so have no kv-export: a model on them cannot save or import a
+#                    session. Without --tag the image gains "-<shape>" (strata-cuda:<ref>-kvx-q4); with --tag the
+#                    shape image takes that tag as it is.
 #
 # Environment: STRATA_UPSTREAM (default https://github.com/Niko1221/Strata.git), STRATA_REPO (optional: a local
 # Strata clone whose objects the scratch checkout borrows, so nothing is downloaded that it already has; without it
@@ -32,7 +38,7 @@ usage() { sed -n '2,/^set /{/^#/p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; 
 # shellcheck source=lib.sh
 . "$here/lib.sh"
 
-ref='' archs="86;89;120" image='' dsv41=0 tests=1 build=1 target=''
+ref='' archs="86;89;120" image='' dsv41=0 tests=1 build=1 target='' shape=''
 extra=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -42,6 +48,7 @@ while [ $# -gt 0 ]; do
         --skip-tests) tests=0; shift ;;
         --no-build) build=0; shift ;;
         --target) target=${2:?--target needs a value}; shift 2 ;;
+        --shape) shape=${2:?--shape needs a value}; shift 2 ;;
         --build-arg) extra+=(--build-arg "${2:?--build-arg needs K=V}"); shift 2 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "build: unknown option $1" >&2; usage >&2; exit 2 ;;
@@ -49,11 +56,15 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$ref" ] || { usage >&2; exit 2; }
+case "$shape" in
+    ''|q4_lite) ;;
+    *) echo "build: --shape $shape: only q4_lite has a Dockerfile here (patches/Dockerfile.q4lite)" >&2; exit 2 ;;
+esac
 
 # the ref names a directory below (and the rm -rf of its src/), so it is checked before anything is touched
 safe=$(kvx_safe "$ref" build)
 scratch=${KVX_SCRATCH:-$HOME/strata-kvx-build}/$safe
-image=${image:-strata-cuda:$safe-kvx${target:+-$(printf '%s' "$target" | tr -c 'A-Za-z0-9._-' '-')}}
+image=${image:-strata-cuda:$safe-kvx${target:+-$(printf '%s' "$target" | tr -c 'A-Za-z0-9._-' '-')}${shape:+-$shape}}
 src=$scratch/src
 log() { printf '\n== kvx: %s\n' "$*"; }
 
@@ -114,3 +125,25 @@ printf '%q ' "${cmd[@]}"; echo
 start=$SECONDS
 "${cmd[@]}"
 log "built $image ($(docker image inspect -f '{{.Id}}' "$image")) from $ref + kv-export in $(( (SECONDS - start) / 60 )) min"
+
+# --shape: the same patched tree compiled for one model shape (-DSTRATA_GEOMETRY), packaged with upstream's own
+# package_engine.py and added to the image just built, under components/shapes/<shape>/engine/.  The feed's shape
+# packages are built from upstream's unpatched tree and carry no kv-export, so a Qwen4 model on one of them cannot
+# save or import a session; this one can.  The kvx image must exist first (it is what the shape stage builds onto).
+if [ -n "$shape" ]; then
+    [ -z "$target" ] || { echo "build: --shape with --target $target: the shape image builds onto the runnable one" >&2; exit 2; }
+    # the kvx image the shape stage builds onto: with --tag it is that tag, else the default one without -<shape>
+    if [ -n "$image" ]; then qshape=$image
+    else qshape=strata-cuda:$safe-kvx${target:+-$(printf '%s' "$target" | tr -c 'A-Za-z0-9._-' '-')}; fi
+    log "docker build -> ${image} (--shape $shape: the patched tree a second time, -DSTRATA_GEOMETRY=$shape)"
+    qcmd=(nice -n 10 docker build
+          --build-arg "CUDA_ARCHITECTURES=$archs" --build-arg "KVX_IMAGE=$qshape"
+          --label "kvx.upstream=$ref" --label "kvx.upstream-commit=$commit" --label "kvx.commit=$built"
+          --label "kvx.overlay=$overlay" --label "kvx.shape=$shape")
+    qcmd+=("${extra[@]}" -f "$here/patches/Dockerfile.q4lite" -t "$image" "$src")
+    printf '%q ' "${qcmd[@]}"; echo
+    qstart=$SECONDS
+    "${qcmd[@]}"
+    log "built $image ($(docker image inspect -f '{{.Id}}' "$image")) with the $shape engine in $(( (SECONDS - qstart) / 60 )) min"
+    echo "kvx: a $shape model's JSON names /opt/strata/components/shapes/$shape/engine/<version>-linux-x86_64-cuda-cuda13/strata as its \"exe\" (the version is the package's; \"lib_dirs\" names that same directory)"
+fi
