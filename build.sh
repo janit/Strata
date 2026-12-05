@@ -60,6 +60,7 @@ case "$shape" in
     ''|q4_lite) ;;
     *) echo "build: --shape $shape: only q4_lite has a Dockerfile here (patches/Dockerfile.q4lite)" >&2; exit 2 ;;
 esac
+[ -z "$shape" ] || [ -z "$target" ] || { echo "build: --shape with --target $target: the shape image builds onto the runnable one, so it needs a full build" >&2; exit 2; }
 
 # the ref names a directory below (and the rm -rf of its src/), so it is checked before anything is touched
 safe=$(kvx_safe "$ref" build)
@@ -131,7 +132,6 @@ log "built $image ($(docker image inspect -f '{{.Id}}' "$image")) from $ref + kv
 # packages are built from upstream's unpatched tree and carry no kv-export, so a Qwen4 model on one of them cannot
 # save or import a session; this one can.  The kvx image must exist first (it is what the shape stage builds onto).
 if [ -n "$shape" ]; then
-    [ -z "$target" ] || { echo "build: --shape with --target $target: the shape image builds onto the runnable one" >&2; exit 2; }
     # the kvx image the shape stage builds onto: with --tag it is that tag, else the default one without -<shape>
     if [ -n "$image" ]; then qshape=$image
     else qshape=strata-cuda:$safe-kvx${target:+-$(printf '%s' "$target" | tr -c 'A-Za-z0-9._-' '-')}; fi
