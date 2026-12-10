@@ -10,7 +10,7 @@ no merged fork branch to keep up.
 `v0.2.13-kvx2`, whose patches are the ones here.
 
 ```
-BASE                            the upstream release the patches are made against (v0.2.28)
+BASE                            the upstream release the patches are made against (v0.2.29)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
 patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
 patches/Dockerfile.q4lite       the q4_lite (Qwen4-35B-A3B) shape engine from the PATCHED tree, added to a kvx
@@ -49,6 +49,11 @@ a wrong one. Session file format unchanged (STRSESS v1); upstream's model finger
 drafter's files as its loaders resolve them, so files from an engine before 0.2.16 may not be
 accepted by this one.
 
+The port to v0.2.29 (2026-12-10: Qwen's new MTP draft layer, opt-in DFlash2 drafting, engines
+0.1.77) applied cleanly; only the patch's context moved. Upstream has still not adopted
+kv-export: 0.2.29's `session_save_retry.py` retries its own park save under RAM pressure, it adds
+no session endpoints.
+
 The port to v0.2.28 (the Qwen4-35B-A3B release) had three conflicts, all small:
 
 - `conversation_file.cpp`, `put_payload`: upstream added the `STRATA_WITH_LOOP` `kLoopKeyMagic`
@@ -86,8 +91,8 @@ say), a branch (`main`) or a commit id.
                                                     # compile check of the engine only:
                                                     # strata-cuda:v0.2.14-kvx-engine-build
 ./build.sh main --no-build                          # does upstream's tip still take the patch and pass?
-./build.sh v0.2.28 --shape q4_lite                  # + the Qwen4 engine from the patched tree:
-                                                    # strata-cuda:v0.2.28-kvx-q4
+./build.sh v0.2.29 --shape q4_lite                  # + the Qwen4 engine from the patched tree:
+                                                    # strata-cuda:v0.2.29-kvx-q4
 ./apply.sh ~/some/strata-checkout --check           # report only, change nothing
 ```
 
@@ -341,7 +346,8 @@ need no extra source.
 
 | upstream ref | kv-export.patch | dsv41-dockerfile.patch | CPU tests after applying |
 |---|---|---|---|
-| v0.2.28 (BASE) | made against it (3-way: three conflicts, see above) | empty | 243 + 119 checks, test_kv_export 27 |
+| v0.2.29 (BASE) | made against it (clean) | empty | 243 + 119 checks, test_kv_export 27 |
+| v0.2.28 | made against it (3-way: three conflicts, see above) | empty | 243 + 119 checks, test_kv_export 27 |
 | v0.2.23 | made against it (from v0.2.15: 3-way, one conflict in generate.cpp) | empty | 243 + 119 checks, test_kv_export 27 |
 | v0.2.13.1 | clean | clean | 232 + 119 checks, test_kv_export 27 |
 | main at 13eedf55 (2026-11-12, 160 commits past v0.2.13.1) | clean | clean | same (test_kv_export 27) |
