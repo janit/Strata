@@ -10,7 +10,7 @@ no merged fork branch to keep up.
 `v0.2.13-kvx2`, whose patches are the ones here.
 
 ```
-BASE                            the upstream release the patches are made against (v0.2.29)
+BASE                            the upstream release the patches are made against (v0.2.32)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
 patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
 patches/Dockerfile.q4lite       the q4_lite (Qwen4-35B-A3B) shape engine from the PATCHED tree, added to a kvx
@@ -48,6 +48,11 @@ last K/V source as the draft, which keeps one cell less from the base: a slightl
 a wrong one. Session file format unchanged (STRSESS v1); upstream's model fingerprint now hashes the
 drafter's files as its loaders resolve them, so files from an engine before 0.2.16 may not be
 accepted by this one.
+
+The port to v0.2.32 (2026-12-16: ISTA-DASLab's K-quant Qwen4 builds, Qwen4 on the main `strata` engine on
+NVIDIA, engines 0.1.81) had one conflict, in `generate.cpp`'s session load: upstream reworded the comment
+above `kvg_ensure` ("or lazy host copy"); the overlay's `park_import` hook stays before it. Tests 243+119+27
+as before. Upstream has still not adopted kv-export: `terminal/serve` has no session endpoints.
 
 The port to v0.2.29 (2026-12-10: Qwen's new MTP draft layer, opt-in DFlash2 drafting, engines
 0.1.77) applied cleanly; only the patch's context moved. Upstream has still not adopted
