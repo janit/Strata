@@ -10,7 +10,7 @@ no merged fork branch to keep up.
 `v0.2.13-kvx2`, whose patches are the ones here.
 
 ```
-BASE                            the upstream release the patches are made against (v0.2.42)
+BASE                            the upstream release the patches are made against (v0.2.44)
 patches/kv-export.patch         kv-export: hooks in upstream's files plus its own files (no Dockerfile)
 patches/dsv41-dockerfile.patch  empty since v0.2.15: upstream builds no strata-dsv41 any more (kept for the scripts)
 patches/Dockerfile.q4lite       the q4_lite (Qwen4-35B-A3B) shape engine from the PATCHED tree, added to a kvx
@@ -48,6 +48,11 @@ last K/V source as the draft, which keeps one cell less from the base: a slightl
 a wrong one. Session file format unchanged (STRSESS v1); upstream's model fingerprint now hashes the
 drafter's files as its loaders resolve them, so files from an engine before 0.2.16 may not be
 accepted by this one.
+
+The port to v0.2.44 (2026-12-26: a Hy4.1-Flash GGUF engine in 0.2.43, faster NemoChonk-Nano in 0.2.44) applied
+cleanly; only the patch's context moved. Upstream still publishes the 0.1.94 packages of 0.2.42 for the main and
+q4_lite engines, while a build of this tree names its own 0.1.96. Tests 243+119+27 as before. Upstream still has no
+session endpoints.
 
 The port to v0.2.42 (2026-12-25; engines 0.1.94) had conflicts in `generate.cpp` and `server.py`, all neighbouring
 additions but one: upstream's SAVE and RESTORE no longer refuse `--peer-device`, while SAVEC, SAVEX and IMPORT still do
